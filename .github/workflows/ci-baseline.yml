@@ -17,11 +17,13 @@ jobs:
 
       - name: Install actionlint
         run: |
-          curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash -s -- -b /usr/local/bin
+          curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash -s -- latest /usr/local/bin
 
       - name: Install zizmor
         run: |
-          curl -sSfL https://github.com/zizmorcore/zizmor/releases/latest/download/zizmor-installer.sh | sh -s -- -b /usr/local/bin
+          ZIZMOR_URL=$(curl -sSL https://api.github.com/repos/zizmorcore/zizmor/releases/latest \
+            | grep -oE 'https://[^"]+zizmor-x86_64-unknown-linux-gnu\.tar\.gz' | head -n 1)
+          curl -sSfL "$ZIZMOR_URL" | tar -xz -C /usr/local/bin zizmor
 
       - name: Install Conftest
         run: |

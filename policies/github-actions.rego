@@ -3,7 +3,7 @@ package main
 import future.keywords.in
 
 # Deny actions not pinned to a 40-character commit SHA
-deny[msg] {
+deny contains msg if {
     some step in input.jobs[_].steps
     uses := step.uses
     not is_sha_pinned(uses)
@@ -18,7 +18,7 @@ is_sha_pinned(uses) if {
 }
 
 # Deny pull_request_target trigger to prevent untrusted PR code/token exposure
-deny[msg] {
+deny contains msg if {
     some trigger in input.on
     trigger == "pull_request_target"
     msg := "Workflow trigger 'pull_request_target' is forbidden in Fortress CI"
