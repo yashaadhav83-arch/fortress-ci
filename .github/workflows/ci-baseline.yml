@@ -39,7 +39,18 @@ jobs:
         run: zizmor --min-severity medium .github/workflows/
 
       - name: Run OPA/Conftest policy checks
-        run: conftest test --policy policies .github/workflows/ci-baseline.yml
+        run: conftest test --policy policies/github-actions.rego .github/workflows/ci-baseline.yml
+
+      - name: Validate Kubernetes ValidatingAdmissionPolicy manifests
+        run: |
+          python3 -c '
+          import yaml, pathlib
+          for p in ["policies/vap-fortress-disallow-latest-and-root.yaml", "policies/vapb-fortress-disallow-latest-and-root-binding.yaml"]:
+              doc = yaml.safe_load(pathlib.Path(p).read_text())
+              assert doc["apiVersion"] == "admissionregistration.k8s.io/v1", f"Invalid apiVersion in {p}"
+              assert doc["metadata"]["name"], f"Missing metadata.name in {p}"
+          print("Kubernetes admission policy manifests validated successfully.")
+          '
 
   artifact-risk-gate:
     needs: workflow-security-gates
@@ -59,11 +70,13 @@ jobs:
           curl -sSfL "https://github.com/sigstore/cosign/releases/download/${COSIGN_VER}/cosign-linux-amd64" -o /usr/local/bin/cosign
           chmod +x /usr/local/bin/cosign
 
-      - name: Build sample image and run scan, SBOM, signing, and RiskGate
+      - name: Build non-root sample image and run scan, SBOM, signing, and RiskGate
         run: |
           mkdir -p /tmp/fortress-ci-run
           cat <<'DOCKERFILE' > /tmp/fortress-ci-run/Dockerfile
           FROM alpine:3.20
+          RUN adduser -D -u 1000 fortress
+          USER 1000:1000
           CMD ["echo", "fortress-ci-sample"]
           DOCKERFILE
           docker build -t fortress-sample:0.1.0 /tmp/fortress-ci-run
