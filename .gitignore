@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Terraform & Ansible
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.retry
+
+# Local clusters, logs & temporary test artifacts
+*.log
+*.out
+kubeconfig*
+.DS_Store
+
+# Environment & secret files (never commit real secrets)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
