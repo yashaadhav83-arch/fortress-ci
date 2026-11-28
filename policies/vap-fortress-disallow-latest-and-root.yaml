@@ -1,0 +1,37 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: fortress-disallow-latest-and-root
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: '{"apiVersion":"admissionregistration.k8s.io/v1","kind":"ValidatingAdmissionPolicy","metadata":{"annotations":{},"name":"fortress-disallow-latest-and-root"},"spec":{"failurePolicy":"Fail","matchConstraints":{"resourceRules":[{"apiGroups":[""],"apiVersions":["v1"],"operations":["CREATE","UPDATE"],"resources":["pods"]}]},"validations":[{"expression":"object.spec.containers.all(c,
+      !c.image.endsWith(\":latest\") \u0026\u0026 c.image != \"busybox\")","message":"Container
+      images must not use an untagged or :latest image."},{"expression":"object.spec.?securityContext.?runAsNonRoot.orValue(false)
+      == true \u0026\u0026 object.spec.containers.all(c, c.?securityContext.?runAsNonRoot.orValue(object.spec.?securityContext.?runAsNonRoot.orValue(false))
+      == true)","message":"Pods and containers must enforce runAsNonRoot: true."}]}}
+
+      '
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
+    resourceRules:
+    - apiGroups:
+      - ''
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - pods
+      scope: '*'
+  validations:
+  - expression: object.spec.containers.all(c, !c.image.endsWith(":latest") && c.image
+      != "busybox")
+    message: Container images must not use an untagged or :latest image.
+  - expression: object.spec.?securityContext.?runAsNonRoot.orValue(false) == true
+      && object.spec.containers.all(c, c.?securityContext.?runAsNonRoot.orValue(object.spec.?securityContext.?runAsNonRoot.orValue(false))
+      == true)
+    message: 'Pods and containers must enforce runAsNonRoot: true.'
