@@ -112,6 +112,32 @@ class TestRiskGate(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, msg=proc.stdout + proc.stderr)
 
+    def test_cli_exits_nonzero_on_critical_block(self) -> None:
+        self.trivy.write_text(
+            json.dumps({"Results": [{"Vulnerabilities": [{"Severity": "CRITICAL"}]}]}),
+            encoding="utf-8",
+        )
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT_PATH),
+                "--trivy-json",
+                str(self.trivy),
+                "--sbom",
+                str(self.sbom),
+                "--bundle",
+                str(self.bundle),
+                "--max-high",
+                "10",
+                "--max-critical",
+                "0",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+
     def test_cli_exits_nonzero_on_block(self) -> None:
         self.bundle.unlink()
         proc = subprocess.run(
