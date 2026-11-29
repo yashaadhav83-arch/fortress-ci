@@ -731,6 +731,36 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not redirect output into /etc or /usr/local/bin", [job_name])
 }
 
+# Deny checkout targeting pull request head fork repositories
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	startswith(object.get(step, "uses", ""), "actions/checkout@")
+	repo_arg := object.get(object.get(step, "with", {}), "repository", "")
+	is_string(repo_arg)
+	contains(repo_arg, "github.event.pull_request.head.repo")
+	msg := sprintf("Job '%s' checkout must not target pull request head fork repository", [job_name])
+}
+
+# Deny unpinned latest labels on macos or windows runners
+deny contains msg if {
+	some job_name, job in input.jobs
+	runner := job["runs-on"]
+	is_string(runner)
+	runner in {"macos-latest", "windows-latest"}
+	msg := sprintf("Job '%s' must not use floating runner '%s'", [job_name, runner])
+}
+
+# Deny backgrounded shell commands ending with '&' in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`(?m)[^&]&\s*$`, cmd)
+	msg := sprintf("Job '%s' must not background commands with '&' in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

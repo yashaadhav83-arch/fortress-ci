@@ -645,6 +645,33 @@ test_denies_redirect_to_etc_or_bin if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_pr_fork_repository_checkout if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/0/with/repository",
+		"value": "${{ github.event.pull_request.head.repo.full_name }}",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_floating_macos_or_windows_runner if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "replace",
+		"path": "/jobs/build/runs-on",
+		"value": "windows-latest",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_background_ampersand_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nsleep 10 &"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
