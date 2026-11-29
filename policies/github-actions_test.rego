@@ -472,6 +472,33 @@ test_denies_broad_rm_rf_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_secret_in_job_env if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/env",
+		"value": {"API_KEY": "${{ secrets.API_KEY }}"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_forbidden_runner_in_array if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "replace",
+		"path": "/jobs/build/runs-on",
+		"value": ["self-hosted", "linux"],
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_broad_rm_rf_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nrm -rf /tmp/build/*"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
