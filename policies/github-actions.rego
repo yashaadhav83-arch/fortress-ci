@@ -1321,6 +1321,36 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not pipe curl or wget directly into an interpreter", [job_name])
 }
 
+# Deny aggressive git clean commands in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bgit\s+clean\b[^\n]*-[a-zA-Z]*f[a-zA-Z]*d`, cmd)
+	msg := sprintf("Job '%s' must not run 'git clean -fd' or '-fdx' in run steps", [job_name])
+}
+
+# Deny all-user setuid/setgid bit changes via chmod in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bchmod\b[^\n]*\ba\+s\b`, cmd)
+	msg := sprintf("Job '%s' must not set 'a+s' via chmod in run steps", [job_name])
+}
+
+# Deny piping curl or wget directly into POSIX/Bourne shells in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(curl|wget)\b[^\n]*\|\s*(sudo\s+)?(ba|a|da|z)?sh\b`, cmd)
+	msg := sprintf("Job '%s' must not pipe curl or wget directly into a shell", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
