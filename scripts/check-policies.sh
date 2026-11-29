@@ -3,6 +3,10 @@ set -euo pipefail
 
 echo "[1/4] Running Conftest policy check on GitHub Actions workflow..."
 conftest test --policy policies/github-actions.rego .github/workflows/ci-baseline.yml
+if command -v opa >/dev/null 2>&1; then
+  opa test policies/ -q
+fi
+
 
 echo "[2/4] Validating Kubernetes ValidatingAdmissionPolicy YAML manifests..."
 python3 -c '
