@@ -125,3 +125,21 @@ deny contains msg if {
 	job["continue-on-error"] == true
 	msg := sprintf("Job '%s' must not set continue-on-error to true", [job_name])
 }
+
+# Deny secrets.* references inside env blocks on jobs or steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some env_key, env_val in object.get(job, "env", {})
+	is_string(env_val)
+	contains(env_val, "secrets.")
+	msg := sprintf("Job '%s' env '%s' must not reference secrets directly", [job_name, env_key])
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	some env_key, env_val in object.get(step, "env", {})
+	is_string(env_val)
+	contains(env_val, "secrets.")
+	msg := sprintf("Job '%s' step env '%s' must not reference secrets directly", [job_name, env_key])
+}

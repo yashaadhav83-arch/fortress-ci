@@ -114,6 +114,15 @@ test_denies_job_continue_on_error if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_secret_in_env if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/0/env",
+		"value": {"API_TOKEN": "${{ secrets.API_TOKEN }}"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
