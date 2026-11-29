@@ -143,3 +143,12 @@ deny contains msg if {
 	contains(env_val, "secrets.")
 	msg := sprintf("Job '%s' step env '%s' must not reference secrets directly", [job_name, env_key])
 }
+
+# Deny run steps that do not enable set -euo pipefail
+deny contains msg if {
+	some step in input.jobs[_].steps
+	cmd := step.run
+	is_string(cmd)
+	not contains(cmd, "set -euo pipefail")
+	msg := "Shell steps must include 'set -euo pipefail'"
+}

@@ -123,6 +123,15 @@ test_denies_secret_in_env if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_run_without_strict_pipefail if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "echo hello"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
