@@ -12,6 +12,18 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import risk_gate
 
 
+
+import importlib.util as _importlib_util
+
+def _load_evaluate_risk():
+    _rg_path = Path(__file__).resolve().parent.parent / "scripts" / "risk_gate.py"
+    _spec = _importlib_util.spec_from_file_location("fortress_risk_gate", _rg_path)
+    _mod = _importlib_util.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+    return _mod.evaluate_risk
+
+evaluate_risk = _load_evaluate_risk()
+
 class TestRiskGate(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -174,6 +186,19 @@ class TestRiskGate(unittest.TestCase):
             check=False,
         )
         self.assertNotEqual(proc.returncode, 0)
+
+
+    def test_blocks_malformed_json_sigstore_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            trivy = t / "trivy.json"
+            sbom = t / "sbom.cdx.json"
+            bundle = t / "bundle.sigstore.json"
+            trivy.write_text('{"Results":[]}', encoding="utf-8")
+            sbom.write_text('{"components":[{"name":"zlib","version":"1.3.1"}]}', encoding="utf-8")
+            bundle.write_text('{"not_a_bundle": true}', encoding="utf-8")
+            res = evaluate_risk(trivy, sbom, bundle, max_high=0, max_crit=0)
+            self.assertEqual(res["decision"], "BLOCK")
 
 
 if __name__ == "__main__":

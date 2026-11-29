@@ -13,6 +13,16 @@ for p in ["policies/vap-fortress-disallow-latest-and-root.yaml", "policies/vapb-
     assert doc["metadata"]["name"], f"Missing metadata.name in {p}"
 print("All policy manifests valid.")
 '
+python3 -c '
+import yaml, pathlib
+for p in sorted(pathlib.Path("k8s").glob("*.yaml")):
+    doc = yaml.safe_load(p.read_text(encoding="utf-8"))
+    assert doc.get("kind") == "NetworkPolicy", f"Expected NetworkPolicy in {p}"
+    assert doc.get("metadata", {}).get("name"), f"Missing metadata.name in {p}"
+    assert "Egress" in doc.get("spec", {}).get("policyTypes", []), f"Missing Egress policyType in {p}"
+print("All Kubernetes NetworkPolicy manifests valid.")
+'
+
 
 echo "[3/4] Running RiskGate unit tests..."
 python3 -m unittest discover -s tests -q
