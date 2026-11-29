@@ -419,6 +419,32 @@ test_denies_parent_traversal_in_working_directory if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_checkout_fetch_depth_zero if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/0/with/fetch-depth",
+		"value": 0,
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_staging_job_with_long_timeout if {
+	bad_workflow := json.patch(base_good_workflow, [
+		{"op": "add", "path": "/jobs/build/environment", "value": "staging"},
+		{"op": "replace", "path": "/jobs/build/timeout-minutes", "value": 25},
+	])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_chmod_777_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nchmod -R 777 /tmp/out"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }

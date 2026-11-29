@@ -487,6 +487,36 @@ deny contains msg if {
 	msg := sprintf("Step working-directory '%s' must not traverse parent directories", [workdir])
 }
 
+# Deny full-history git checkout via fetch-depth: 0
+deny contains msg if {
+	some step in input.jobs[_].steps
+	startswith(step.uses, "actions/checkout@")
+	with_cfg := object.get(step, "with", {})
+	object.get(with_cfg, "fetch-depth", 1) == 0
+	msg := "actions/checkout must not set with.fetch-depth to 0"
+}
+
+# Deny staging environment jobs with timeout-minutes greater than 20
+deny contains msg if {
+	some job_name, job in input.jobs
+	env_name := object.get(job, "environment", "")
+	is_string(env_name)
+	lower(env_name) in {"staging", "stage"}
+	timeout := object.get(job, "timeout-minutes", 0)
+	is_number(timeout)
+	timeout > 20
+	msg := sprintf("Job '%s' targeting staging environment must set timeout-minutes to 20 or less", [job_name])
+}
+
+# Deny world-writable chmod 777 commands in run steps
+deny contains msg if {
+	some step in input.jobs[_].steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bchmod\b[^\n]*\b777\b`, cmd)
+	msg := "Using 'chmod 777' inside workflow shell steps is forbidden"
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
