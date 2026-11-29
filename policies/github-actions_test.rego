@@ -242,6 +242,32 @@ test_denies_oidc_token_write_permission if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_workflow_run_trigger if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "replace",
+		"path": "/on",
+		"value": {"workflow_run": {"workflows": ["CI"], "types": ["completed"]}},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_unrestricted_repository_dispatch if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "replace",
+		"path": "/on",
+		"value": {"repository_dispatch": {}},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_prod_job_with_long_timeout if {
+	bad_workflow := json.patch(base_good_workflow, [
+		{"op": "add", "path": "/jobs/build/environment", "value": "production"},
+		{"op": "replace", "path": "/jobs/build/timeout-minutes", "value": 45},
+	])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_denies_unpinned_docker_step if {
 	bad_workflow := json.patch(base_good_workflow, [{
 		"op": "add",

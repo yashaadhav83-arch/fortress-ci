@@ -282,6 +282,32 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not grant 'oidc-token: write' permission", [job_name])
 }
 
+# Deny workflow_run trigger to avoid cross-workflow privilege escalation
+deny contains msg if {
+	some trigger in input.on
+	trigger == "workflow_run"
+	msg := "Workflow trigger 'workflow_run' is forbidden in Fortress CI"
+}
+
+# Deny repository_dispatch trigger unless event types are explicitly restricted
+deny contains msg if {
+	input.on["repository_dispatch"]
+	not input.on["repository_dispatch"].types
+	msg := "Workflow trigger 'repository_dispatch' must specify explicit event types"
+}
+
+# Deny production environment jobs with timeout-minutes greater than 30
+deny contains msg if {
+	some job_name, job in input.jobs
+	env_name := object.get(job, "environment", "")
+	is_string(env_name)
+	lower(env_name) in {"production", "prod"}
+	timeout := object.get(job, "timeout-minutes", 0)
+	is_number(timeout)
+	timeout > 30
+	msg := sprintf("Job '%s' targeting production environment must set timeout-minutes to 30 or less", [job_name])
+}
+
 # Deny actions/checkout steps that do not explicitly disable credential persistence
 deny contains msg if {
 	some step in input.jobs[_].steps
