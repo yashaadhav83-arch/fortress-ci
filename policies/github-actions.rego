@@ -30,6 +30,18 @@ deny contains msg if {
 	msg := "Workflow must declare top-level 'permissions' for least privilege"
 }
 
+# Deny write-all permissions at workflow or job scope
+deny contains msg if {
+	input.permissions == "write-all"
+	msg := "Workflow must not use 'permissions: write-all'"
+}
+
+deny contains msg if {
+	some job in input.jobs
+	job.permissions == "write-all"
+	msg := "Jobs must not use 'permissions: write-all'"
+}
+
 # Deny actions/checkout steps that do not explicitly disable credential persistence
 deny contains msg if {
 	some step in input.jobs[_].steps
