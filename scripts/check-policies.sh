@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "[1/3] Running Conftest policy check on GitHub Actions workflow..."
+echo "[1/4] Running Conftest policy check on GitHub Actions workflow..."
 conftest test --policy policies/github-actions.rego .github/workflows/ci-baseline.yml
 
-echo "[2/3] Validating Kubernetes ValidatingAdmissionPolicy YAML manifests..."
+echo "[2/4] Validating Kubernetes ValidatingAdmissionPolicy YAML manifests..."
 python3 -c '
 import yaml, pathlib
 for p in ["policies/vap-fortress-disallow-latest-and-root.yaml", "policies/vapb-fortress-disallow-latest-and-root-binding.yaml"]:
@@ -14,6 +14,14 @@ for p in ["policies/vap-fortress-disallow-latest-and-root.yaml", "policies/vapb-
 print("All policy manifests valid.")
 '
 
-echo "[3/3] Running RiskGate unit tests..."
+echo "[3/4] Running RiskGate unit tests..."
 python3 -m unittest discover -s tests -q
 echo "All RiskGate unit tests passed."
+
+echo "[4/4] Checking Dockerfile linting readiness..."
+if command -v hadolint >/dev/null 2>&1; then
+  find . -maxdepth 3 -name "Dockerfile*" -print0 | xargs -0 -r hadolint
+  echo "Hadolint checks passed."
+else
+  echo "hadolint not installed locally; skipping local Dockerfile lint (enforced in CI)."
+fi
