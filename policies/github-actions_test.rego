@@ -96,10 +96,19 @@ test_denies_self_hosted_runner if {
 	count(deny) > 0 with input as bad_workflow
 }
 
-test_denies_continue_on_error if {
+test_denies_step_continue_on_error if {
 	bad_workflow := json.patch(base_good_workflow, [{
 		"op": "add",
 		"path": "/jobs/build/steps/0/continue-on-error",
+		"value": true,
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_job_continue_on_error if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/continue-on-error",
 		"value": true,
 	}])
 	count(deny) > 0 with input as bad_workflow
