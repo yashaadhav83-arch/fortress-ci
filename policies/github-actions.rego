@@ -884,6 +884,37 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not use 'chroot' or 'nsenter' in run steps", [job_name])
 }
 
+# Deny writing sensitive values or secrets into GITHUB_OUTPUT
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "GITHUB_OUTPUT")
+	regex.match(`(?i)(secrets\.|token|secret|password|passwd|private_key|api_key)`, cmd)
+	msg := sprintf("Job '%s' must not write sensitive values into GITHUB_OUTPUT", [job_name])
+}
+
+# Deny mounting /var/run/docker.sock in run steps or container options
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "/var/run/docker.sock")
+	msg := sprintf("Job '%s' must not reference /var/run/docker.sock in run steps", [job_name])
+}
+
+# Deny netcat/ncat shell execution flags (-e or -c) in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(nc|netcat|ncat)\b[^\n]*\s-[ec]\b`, cmd)
+	msg := sprintf("Job '%s' must not use netcat/ncat with '-e' or '-c' flags", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

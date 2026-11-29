@@ -780,6 +780,33 @@ test_denies_chroot_or_nsenter_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_sensitive_value_in_github_output if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho \"token=abc\" >> \"$GITHUB_OUTPUT\""},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_docker_sock_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ndocker run -v /var/run/docker.sock:/var/run/docker.sock alpine:3.20"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_netcat_exec_flag_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nnc -e /bin/sh 127.0.0.1 4444"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
