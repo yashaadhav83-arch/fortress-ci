@@ -48,24 +48,31 @@ def evaluate_risk(trivy_json_path: Path, sbom_path: Path, bundle_path: Path, max
         decision = "BLOCK"
         reasons.append(f"Missing Trivy JSON report: {trivy_json_path}")
     else:
-        data = json.loads(trivy_json_path.read_text(encoding="utf-8"))
-        crit_count = 0
-        high_count = 0
-        for result in data.get("Results", []):
-            for vuln in result.get("Vulnerabilities", []) or []:
-                sev = (vuln.get("Severity") or "").upper()
-                if sev == "CRITICAL":
-                    crit_count += 1
-                elif sev == "HIGH":
-                    high_count += 1
-
-        if crit_count > max_crit:
+        try:
+            data = json.loads(trivy_json_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
             decision = "BLOCK"
-            reasons.append(f"CRITICAL CVEs ({crit_count}) exceed threshold ({max_crit})")
-        elif high_count > max_high:
-            if decision != "BLOCK":
-                decision = "WARN"
-            reasons.append(f"HIGH CVEs ({high_count}) exceed threshold ({max_high})")
+            reasons.append(f"Invalid JSON in Trivy report: {exc.msg}")
+            data = None
+
+        if data is not None:
+            crit_count = 0
+            high_count = 0
+            for result in data.get("Results", []):
+                for vuln in result.get("Vulnerabilities", []) or []:
+                    sev = (vuln.get("Severity") or "").upper()
+                    if sev == "CRITICAL":
+                        crit_count += 1
+                    elif sev == "HIGH":
+                        high_count += 1
+
+            if crit_count > max_crit:
+                decision = "BLOCK"
+                reasons.append(f"CRITICAL CVEs ({crit_count}) exceed threshold ({max_crit})")
+            elif high_count > max_high:
+                if decision != "BLOCK":
+                    decision = "WARN"
+                reasons.append(f"HIGH CVEs ({high_count}) exceed threshold ({max_high})")
 
     if not reasons:
         reasons.append("All vulnerability thresholds, SBOM, and signature checks passed")

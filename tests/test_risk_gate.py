@@ -48,6 +48,11 @@ class TestRiskGate(unittest.TestCase):
         verdict = risk_gate.evaluate_risk(self.trivy, self.sbom, self.bundle, max_high=5, max_crit=0)
         self.assertEqual(verdict["decision"], "BLOCK")
 
+    def test_block_when_trivy_json_is_malformed(self) -> None:
+        self.trivy.write_text("{invalid-trivy-json", encoding="utf-8")
+        verdict = risk_gate.evaluate_risk(self.trivy, self.sbom, self.bundle, max_high=0, max_crit=0)
+        self.assertEqual(verdict["decision"], "BLOCK")
+
     def test_block_when_sbom_has_zero_components(self) -> None:
         self.sbom.write_text(json.dumps({"components": []}), encoding="utf-8")
         verdict = risk_gate.evaluate_risk(self.trivy, self.sbom, self.bundle, max_high=0, max_crit=0)
