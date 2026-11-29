@@ -68,3 +68,19 @@ deny contains msg if {
 	not contains(uses, "@sha256:")
 	msg := sprintf("Docker step '%s' must be pinned by @sha256: digest", [uses])
 }
+
+# Deny jobs that omit timeout-minutes or set a non-positive value
+deny contains msg if {
+	some job_name, job in input.jobs
+	timeout := object.get(job, "timeout-minutes", 0)
+	not is_number(timeout)
+	msg := sprintf("Job '%s' must set a numeric timeout-minutes", [job_name])
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	timeout := object.get(job, "timeout-minutes", 0)
+	is_number(timeout)
+	timeout <= 0
+	msg := sprintf("Job '%s' must set timeout-minutes greater than 0", [job_name])
+}
