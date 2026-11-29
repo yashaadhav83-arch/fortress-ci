@@ -853,6 +853,37 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not enable shell xtrace ('set -x') in run steps", [job_name])
 }
 
+# Deny overriding PATH inside GITHUB_ENV
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "GITHUB_ENV")
+	regex.match(`\bPATH=`, cmd)
+	msg := sprintf("Job '%s' must not overwrite PATH inside GITHUB_ENV", [job_name])
+}
+
+# Deny privileged container flags or dangerous capabilities in run steps or options
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(docker\s+run|podman\s+run)\b[^\n]*(--privileged|--cap-add[=\s]+(SYS_ADMIN|ALL))`, cmd)
+	msg := sprintf("Job '%s' must not run privileged containers or broad capabilities", [job_name])
+}
+
+# Deny chroot or nsenter namespace escape commands in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(chroot|nsenter)\b`, cmd)
+	msg := sprintf("Job '%s' must not use 'chroot' or 'nsenter' in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

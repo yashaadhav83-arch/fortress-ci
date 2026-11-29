@@ -753,6 +753,33 @@ test_denies_set_x_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_path_override_in_github_env if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho \"PATH=/tmp/evil:$PATH\" >> \"$GITHUB_ENV\""},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_privileged_docker_run_in_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ndocker run --privileged alpine:3.20 id"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_chroot_or_nsenter_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nchroot /mnt/sysroot /bin/sh"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
