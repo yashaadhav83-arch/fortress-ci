@@ -1,0 +1,5 @@
+FROM alpine:3.20.3
+RUN apk add --no-cache ca-certificates \
+  && adduser -D -u 1000 fortress
+USER 1000:1000
+CMD ["sh", "-c", "echo fortress-ci-sample"]
