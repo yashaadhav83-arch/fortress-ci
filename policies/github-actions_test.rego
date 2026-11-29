@@ -80,6 +80,23 @@ test_denies_read_all_permissions if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_unpinned_docker_step if {
+	bad_workflow := {
+		"permissions": {"contents": "read"},
+		"on": {"push": {"branches": ["main"]}},
+		"jobs": {
+			"build": {
+				"steps": [
+					{
+						"uses": "docker://alpine:latest",
+					},
+				],
+			},
+		},
+	}
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	good_workflow := {
 		"permissions": {"contents": "read"},

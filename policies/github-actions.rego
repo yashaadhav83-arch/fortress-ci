@@ -59,3 +59,12 @@ deny contains msg if {
 	object.get(with_cfg, "submodules", true) != false
 	msg := "actions/checkout must set with.submodules to false"
 }
+
+# Deny docker:// step references that are not pinned by sha256 digest
+deny contains msg if {
+	some step in input.jobs[_].steps
+	uses := step.uses
+	startswith(uses, "docker://")
+	not contains(uses, "@sha256:")
+	msg := sprintf("Docker step '%s' must be pinned by @sha256: digest", [uses])
+}
