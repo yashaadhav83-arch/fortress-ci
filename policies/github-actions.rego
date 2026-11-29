@@ -1138,6 +1138,36 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not write into /var/spool/cron paths in run steps", [job_name])
 }
 
+# Deny loading or unloading kernel modules inside run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(insmod|rmmod|modprobe)\b`, cmd)
+	msg := sprintf("Job '%s' must not manage kernel modules in run steps", [job_name])
+}
+
+# Deny writing into /etc/systemd/system inside run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "/etc/systemd/system")
+	msg := sprintf("Job '%s' must not write into /etc/systemd/system in run steps", [job_name])
+}
+
+# Deny bash /dev/tcp or /dev/udp socket redirection in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`/dev/(tcp|udp)/`, cmd)
+	msg := sprintf("Job '%s' must not use /dev/tcp or /dev/udp in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

@@ -996,6 +996,33 @@ test_denies_cron_path_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_kernel_module_commands_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nmodprobe dummy"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_systemd_system_path_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho bad > /etc/systemd/system/evil.service"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_dev_tcp_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ncat < /dev/tcp/127.0.0.1/4444"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
