@@ -32,6 +32,15 @@ class TestRiskGate(unittest.TestCase):
         self.assertEqual(verdict["decision"], "ALLOW")
         self.assertEqual(verdict["sbom_components"], 1)
 
+    def test_allow_with_spdx_packages_array(self) -> None:
+        self.sbom.write_text(
+            json.dumps({"packages": [{"name": "openssl"}, {"name": "musl"}]}),
+            encoding="utf-8",
+        )
+        verdict = risk_gate.evaluate_risk(self.trivy, self.sbom, self.bundle, max_high=0, max_crit=0)
+        self.assertEqual(verdict["decision"], "ALLOW")
+        self.assertEqual(verdict["sbom_components"], 2)
+
     def test_warn_when_high_exceeds_threshold(self) -> None:
         self.trivy.write_text(
             json.dumps({"Results": [{"Vulnerabilities": [{"Severity": "HIGH"}, {"Severity": "HIGH"}]}]}),
