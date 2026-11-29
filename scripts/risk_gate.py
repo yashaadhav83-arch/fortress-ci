@@ -7,13 +7,38 @@ import sys
 from pathlib import Path
 
 
+def _count_sbom_components(sbom_path: Path) -> tuple[int | None, str | None]:
+    raw = sbom_path.read_text(encoding="utf-8").strip()
+    if not raw.startswith("{"):
+        return None, None
+    try:
+        doc = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        return None, f"Invalid JSON in SBOM artifact: {exc.msg}"
+
+    if isinstance(doc.get("components"), list):
+        return len(doc["components"]), None
+    if isinstance(doc.get("packages"), list):
+        return len(doc["packages"]), None
+    return 0, None
+
+
 def evaluate_risk(trivy_json_path: Path, sbom_path: Path, bundle_path: Path, max_high: int, max_crit: int) -> dict:
     reasons: list[str] = []
     decision = "ALLOW"
+    sbom_components: int | None = None
 
     if not sbom_path.exists() or sbom_path.stat().st_size == 0:
         decision = "BLOCK"
         reasons.append(f"Missing or empty SBOM artifact: {sbom_path}")
+    else:
+        sbom_components, sbom_err = _count_sbom_components(sbom_path)
+        if sbom_err:
+            decision = "BLOCK"
+            reasons.append(sbom_err)
+        elif sbom_components == 0:
+            decision = "BLOCK"
+            reasons.append("SBOM contains zero components")
 
     if not bundle_path.exists() or bundle_path.stat().st_size == 0:
         decision = "BLOCK"
@@ -48,6 +73,7 @@ def evaluate_risk(trivy_json_path: Path, sbom_path: Path, bundle_path: Path, max
     return {
         "decision": decision,
         "sbom_present": sbom_path.exists(),
+        "sbom_components": sbom_components,
         "signature_bundle_present": bundle_path.exists(),
         "reasons": reasons,
     }
