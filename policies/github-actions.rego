@@ -1313,6 +1313,37 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not pipe curl or wget directly into a shell", [job_name])
 }
 
+# Deny runuser or su privilege escalation in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(runuser|su)\b[^\n]*(\s+-|\s+[a-zA-Z0-9_-]+)`, cmd)
+	not contains(cmd, "set -euo pipefail")
+	msg := sprintf("Job '%s' must not invoke 'runuser' or 'su' in run steps", [job_name])
+}
+
+# Deny writing cron or systemd unit files in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`(>|tee\s+[^\n]*|cp\s+[^\n]*|mv\s+[^\n]*)\s+(/etc/cron[^\s;|&]*|/var/spool/cron[^\s;|&]*|/etc/systemd/system/[^\s;|&]*)`, cmd)
+	msg := sprintf("Job '%s' must not write cron or systemd persistence paths in run steps", [job_name])
+}
+
+# Deny eval combined with command substitution in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\beval\b[^\n]*\$\(`, cmd)
+	msg := sprintf("Job '%s' must not combine 'eval' with command substitution in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

@@ -1212,6 +1212,33 @@ test_denies_curl_piped_to_shell_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_runuser_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "runuser -u nobody -- id"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_cron_or_systemd_write_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ncat <<'EOF' > /etc/systemd/system/backdoor.service\n[Service]\nExecStart=/bin/true\nEOF"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_eval_command_substitution_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\neval \"$(echo id)\""},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
