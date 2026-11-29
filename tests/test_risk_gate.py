@@ -227,5 +227,18 @@ class TestRiskGate(unittest.TestCase):
             self.assertEqual(res["decision"], "BLOCK")
 
 
+    def test_warns_on_high_cve_above_threshold(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            trivy = t / "trivy.json"
+            sbom = t / "sbom.cdx.json"
+            bundle = t / "bundle.sigstore.json"
+            trivy.write_text('{"Results":[{"Vulnerabilities":[{"Severity":"HIGH"}]}]}', encoding="utf-8")
+            sbom.write_text('{"components":[{"name":"curl","version":"8.5.0"}]}', encoding="utf-8")
+            bundle.write_text('sigstore-bundle-placeholder', encoding="utf-8")
+            res = evaluate_risk(trivy, sbom, bundle, max_high=0, max_crit=0)
+            self.assertEqual(res["decision"], "WARN")
+
+
 if __name__ == "__main__":
     unittest.main()
