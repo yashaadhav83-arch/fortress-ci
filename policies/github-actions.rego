@@ -1228,6 +1228,36 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not use 'socat' inside run steps", [job_name])
 }
 
+# Deny decoding base64 payloads directly into sh or bash in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bbase64\b[^\n]*(-d|--decode)\b[^\n]*\|\s*(ba)?sh\b`, cmd)
+	msg := sprintf("Job '%s' must not decode base64 directly into sh or bash in run steps", [job_name])
+}
+
+# Deny redirecting or appending into /etc/passwd or /etc/shadow in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`>{1,2}\s*/etc/(passwd|shadow)\b`, cmd)
+	msg := sprintf("Job '%s' must not write into /etc/passwd or /etc/shadow in run steps", [job_name])
+}
+
+# Deny sshpass usage inside run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bsshpass\b`, cmd)
+	msg := sprintf("Job '%s' must not use 'sshpass' inside run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

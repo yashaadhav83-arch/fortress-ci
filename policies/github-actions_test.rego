@@ -1077,6 +1077,33 @@ test_denies_socat_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_base64_decode_piped_to_shell if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho ZWNobyBoaQ== | base64 -d | sh"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_write_to_passwd_or_shadow if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho bad >> /etc/passwd"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_sshpass_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nsshpass -p secret ssh user@example.invalid true"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
