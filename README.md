@@ -1,20 +1,30 @@
 # Fortress CI
 
-Zero-trust DevSecOps CI/CD and Kubernetes runtime admission control pipeline built on Kind + Cilium CNI, Conftest (OPA/Rego), `actionlint`, `zizmor`, Trivy, Syft, Cosign, and native Kubernetes CEL `ValidatingAdmissionPolicy`.
+Zero-trust CI/CD and Kubernetes runtime admission enforcement baseline.
 
-## Architecture & Security Gates
+## What It Enforces
 
-1. **Workflow Static & Policy Gates (`.github/workflows/ci-baseline.yml`)**
-   - `actionlint` and `zizmor` static analysis on GitHub Actions workflows.
-   - `conftest` + Rego (`policies/github-actions.rego`) requiring 40-character SHA-pinned actions and forbidding `pull_request_target`.
-   - Schema/manifest validation for Kubernetes `ValidatingAdmissionPolicy` and `ValidatingAdmissionPolicyBinding` resources.
-2. **Artifact Integrity & Risk Gate (`scripts/risk_gate.py`)**
-   - Builds sample container images as a non-root user (`USER 1000:1000`), generates Trivy vulnerability reports and CycloneDX SBOMs via Syft, signs artifacts with Cosign, and evaluates thresholds in `risk_gate.py`.
-3. **Kubernetes Runtime Admission Enforcement (`policies/vap-*.yaml`)**
-   - Native `ValidatingAdmissionPolicy` (`admissionregistration.k8s.io/v1`) running CEL expressions inside `kube-apiserver`.
-   - Bound via `ValidatingAdmissionPolicyBinding` to the `fortress-runners` namespace (`Deny`), blocking `:latest`/untagged images and enforcing `runAsNonRoot: true`.
+- **Workflow Security (`actionlint`, `zizmor`, Conftest/Rego):** Validates GitHub Actions syntax, security hygiene, and policy rules.
+- **Artifact RiskGate (`scripts/risk_gate.py`):** Evaluates Trivy scan results, CycloneDX/SPDX SBOM component counts, and Sigstore signature bundles.
+- **Runtime Admission (`ValidatingAdmissionPolicy` + Binding):** Enforces non-root execution, blocks privileged containers, and forbids `:latest` image tags in `fortress-runners` on Kind + Cilium.
 
-## Local Verification
+## Repository Layout
+
+- `.github/workflows/ci-baseline.yml` — Workflow security gates, RiskGate unit tests, and container scan/SBOM/signing/RiskGate verification.
+- `policies/github-actions.rego` — OPA/Conftest policy rules for workflows.
+- `policies/vap-fortress-disallow-latest-and-root.yaml` — Kubernetes `ValidatingAdmissionPolicy` rules.
+- `policies/vapb-fortress-disallow-latest-and-root-binding.yaml` — Policy binding for `fortress-runners`.
+- `scripts/risk_gate.py` — Artifact risk evaluation and policy gate.
+- `scripts/check-policies.sh` — Local Conftest, admission manifest, and RiskGate unit test runner.
+- `scripts/install-hooks.sh` — Installs the Git `pre-commit` hook.
+- `scripts/verify-fortress.sh` — End-to-end verification of workflow policies and cluster admission gates.
+- `scripts/teardown-fortress.sh` — Idempotent Kind cluster deletion and `/tmp/fortress-ci-run` cleanup.
+- `tests/test_risk_gate.py` — Unit tests for `scripts/risk_gate.py`.
+
+## Common Commands
 
 ```bash
+./scripts/check-policies.sh
+python3 -m unittest discover -s tests -v
 ./scripts/verify-fortress.sh
+./scripts/teardown-fortress.sh
