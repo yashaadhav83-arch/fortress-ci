@@ -59,6 +59,27 @@ test_denies_write_all_permissions if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_read_all_permissions if {
+	bad_workflow := {
+		"permissions": "read-all",
+		"on": {"push": {"branches": ["main"]}},
+		"jobs": {
+			"build": {
+				"steps": [
+					{
+						"uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+						"with": {
+							"persist-credentials": false,
+							"submodules": false,
+						},
+					},
+				],
+			},
+		},
+	}
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	good_workflow := {
 		"permissions": {"contents": "read"},
