@@ -84,3 +84,15 @@ deny contains msg if {
 	timeout <= 0
 	msg := sprintf("Job '%s' must set timeout-minutes greater than 0", [job_name])
 }
+
+# Deny workflows missing top-level concurrency with cancel-in-progress enabled
+deny contains msg if {
+	not input.concurrency
+	msg := "Workflow must declare top-level 'concurrency' to prevent overlapping runs"
+}
+
+deny contains msg if {
+	input.concurrency
+	object.get(input.concurrency, "cancel-in-progress", false) != true
+	msg := "Workflow concurrency must set cancel-in-progress to true"
+}

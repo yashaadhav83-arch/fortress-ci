@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: fortress-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   workflow-security-gates:
     runs-on: ubuntu-latest
