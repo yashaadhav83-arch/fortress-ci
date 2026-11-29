@@ -42,6 +42,18 @@ deny contains msg if {
 	msg := sprintf("Jobs must not use blanket '%s' permissions", [job.permissions])
 }
 
+# Deny contents: write at workflow or job scope
+deny contains msg if {
+	input.permissions.contents == "write"
+	msg := "Workflow must not grant 'contents: write' permission"
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions.contents == "write"
+	msg := sprintf("Job '%s' must not grant 'contents: write' permission", [job_name])
+}
+
 # Deny actions/checkout steps that do not explicitly disable credential persistence
 deny contains msg if {
 	some step in input.jobs[_].steps
