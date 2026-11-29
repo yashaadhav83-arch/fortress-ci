@@ -66,6 +66,18 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not grant 'id-token: write' permission", [job_name])
 }
 
+# Deny packages: write at workflow or job scope
+deny contains msg if {
+	input.permissions.packages == "write"
+	msg := "Workflow must not grant 'packages: write' permission"
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions.packages == "write"
+	msg := sprintf("Job '%s' must not grant 'packages: write' permission", [job_name])
+}
+
 # Deny actions/checkout steps that do not explicitly disable credential persistence
 deny contains msg if {
 	some step in input.jobs[_].steps
