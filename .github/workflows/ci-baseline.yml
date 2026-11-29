@@ -94,3 +94,7 @@ jobs:
             --bundle /tmp/fortress-ci-run/sbom.cdx.json.sigstore.json \
             --max-high 50 \
             --max-critical 0
+
+      - name: Clean up temporary build workspace
+        if: always()
+        run: rm -rf /tmp/fortress-ci-run
