@@ -915,6 +915,33 @@ test_denies_dd_to_dev_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_sensitive_host_mount_in_container_run if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ndocker run -v /etc:/mnt/etc alpine:3.20 ls"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_host_userns_in_container_run if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ndocker run --userns=host alpine:3.20 id"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_mkfs_or_wipefs_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nmkfs.ext4 /tmp/test.img"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
