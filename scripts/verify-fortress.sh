@@ -26,4 +26,23 @@ python3 scripts/risk_gate.py \
   --max-high 0 \
   --max-critical 0 >/dev/null
 
+python3 scripts/risk_gate.py \
+  --trivy-json "artifacts/gateway-api-trivy.json" \
+  --sbom "artifacts/gateway-api-sbom.cdx.json" \
+  --bundle "artifacts/gateway-api-sbom.cdx.json.sigstore.json" \
+  --max-high 60 \
+  --max-critical 0 >/dev/null
+
+task_trivy="artifacts/task-worker-trivy.json"
+if [ ! -f "$task_trivy" ]; then
+  task_trivy="$tmp_dir/trivy.json"
+fi
+
+python3 scripts/risk_gate.py \
+  --trivy-json "$task_trivy" \
+  --sbom "artifacts/task-worker-sbom.cdx.json" \
+  --bundle "artifacts/task-worker-sbom.cdx.json.sigstore.json" \
+  --max-high 60 \
+  --max-critical 0 >/dev/null
+
 echo "Fortress CI end-to-end local verification passed."

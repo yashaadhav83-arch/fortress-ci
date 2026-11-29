@@ -43,6 +43,18 @@ def evaluate_risk(trivy_json_path: Path, sbom_path: Path, bundle_path: Path, max
     if not bundle_path.exists() or bundle_path.stat().st_size == 0:
         decision = "BLOCK"
         reasons.append(f"Missing or empty Sigstore bundle: {bundle_path}")
+    else:
+        raw_bundle = bundle_path.read_text(encoding="utf-8").strip()
+        if raw_bundle.startswith("{"):
+            try:
+                bundle_doc = json.loads(raw_bundle)
+            except json.JSONDecodeError as exc:
+                decision = "BLOCK"
+                reasons.append(f"Invalid JSON in Sigstore bundle: {exc.msg}")
+            else:
+                if not ("verificationMaterial" in bundle_doc or "messageSignature" in bundle_doc):
+                    decision = "BLOCK"
+                    reasons.append("Sigstore bundle missing verificationMaterial or messageSignature")
 
     if not trivy_json_path.exists():
         decision = "BLOCK"
