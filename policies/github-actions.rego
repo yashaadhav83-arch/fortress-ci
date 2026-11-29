@@ -1099,6 +1099,45 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not modify firewall rules with iptables or ufw in run steps", [job_name])
 }
 
+# Deny disabling TLS certificate checks in curl or wget run commands
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(curl\b[^\n]*(\s-k\b|--insecure\b)|wget\b[^\n]*--no-check-certificate\b)`, cmd)
+	msg := sprintf("Job '%s' must not disable TLS certificate verification in run steps", [job_name])
+}
+
+# Deny setuid/setgid permission changes via chmod in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bchmod\b[^\n]*([ug]\+s|\b[2467][0-7]{3}\b)`, cmd)
+	msg := sprintf("Job '%s' must not set setuid or setgid bits via chmod in run steps", [job_name])
+}
+
+# Deny writing into cron directories in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "/etc/cron")
+	msg := sprintf("Job '%s' must not write into /etc/cron paths in run steps", [job_name])
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "/var/spool/cron")
+	msg := sprintf("Job '%s' must not write into /var/spool/cron paths in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
