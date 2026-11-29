@@ -206,6 +206,24 @@ test_denies_repository_projects_write_permission if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_environments_write_permission if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/permissions/environments",
+		"value": "write",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_oidc_token_write_permission if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/permissions/oidc-token",
+		"value": "write",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_denies_unpinned_docker_step if {
 	bad_workflow := json.patch(base_good_workflow, [{
 		"op": "add",
