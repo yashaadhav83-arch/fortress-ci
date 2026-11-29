@@ -461,6 +461,32 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not escalate to 'contents: write'", [job_name])
 }
 
+# Deny secrets.* references inside workflow-level env block
+deny contains msg if {
+	some env_key, env_val in object.get(input, "env", {})
+	is_string(env_val)
+	contains(env_val, "secrets.")
+	msg := sprintf("Workflow env '%s' must not reference secrets directly", [env_key])
+}
+
+# Deny floating ubuntu-latest runner label in favor of versioned runner images
+deny contains msg if {
+	some job_name, job in input.jobs
+	runner := job["runs-on"]
+	is_string(runner)
+	runner == "ubuntu-latest"
+	msg := sprintf("Job '%s' must not use floating 'ubuntu-latest' runner", [job_name])
+}
+
+# Deny working-directory values containing parent path traversal
+deny contains msg if {
+	some step in input.jobs[_].steps
+	workdir := object.get(step, "working-directory", "")
+	is_string(workdir)
+	contains(workdir, "..")
+	msg := sprintf("Step working-directory '%s' must not traverse parent directories", [workdir])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

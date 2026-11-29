@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   workflow-security-gates:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout repository
@@ -78,7 +78,7 @@ jobs:
 
   artifact-risk-gate:
     needs: workflow-security-gates
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout repository

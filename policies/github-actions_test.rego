@@ -392,6 +392,33 @@ test_denies_job_level_contents_write if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_secret_in_workflow_env if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/env",
+		"value": {"DEPLOY_TOKEN": "${{ secrets.DEPLOY_TOKEN }}"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_floating_ubuntu_latest_runner if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "replace",
+		"path": "/jobs/build/runs-on",
+		"value": "ubuntu-latest",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_parent_traversal_in_working_directory if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"working-directory": "../outside", "run": "set -euo pipefail\npwd"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
