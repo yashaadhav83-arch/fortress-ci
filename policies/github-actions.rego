@@ -186,6 +186,30 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not grant 'pages: write' permission", [job_name])
 }
 
+# Deny models: write at workflow or job scope
+deny contains msg if {
+	input.permissions.models == "write"
+	msg := "Workflow must not grant 'models: write' permission"
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions.models == "write"
+	msg := sprintf("Job '%s' must not grant 'models: write' permission", [job_name])
+}
+
+# Deny attestations: write at workflow or job scope
+deny contains msg if {
+	input.permissions.attestations == "write"
+	msg := "Workflow must not grant 'attestations: write' permission"
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions.attestations == "write"
+	msg := sprintf("Job '%s' must not grant 'attestations: write' permission", [job_name])
+}
+
 # Deny actions/checkout steps that do not explicitly disable credential persistence
 deny contains msg if {
 	some step in input.jobs[_].steps

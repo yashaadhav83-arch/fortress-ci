@@ -170,6 +170,24 @@ test_denies_pages_write_permission if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_models_write_permission if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/permissions/models",
+		"value": "write",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_attestations_write_permission if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/permissions/attestations",
+		"value": "write",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_denies_unpinned_docker_step if {
 	bad_workflow := json.patch(base_good_workflow, [{
 		"op": "add",
