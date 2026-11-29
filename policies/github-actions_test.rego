@@ -11,6 +11,25 @@ test_denies_checkout_without_persist_credentials_false if {
 				"steps": [
 					{
 						"uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+						"with": {"submodules": false},
+					},
+				],
+			},
+		},
+	}
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_checkout_without_submodules_false if {
+	bad_workflow := {
+		"permissions": {"contents": "read"},
+		"on": {"push": {"branches": ["main"]}},
+		"jobs": {
+			"build": {
+				"steps": [
+					{
+						"uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+						"with": {"persist-credentials": false},
 					},
 				],
 			},
@@ -28,7 +47,10 @@ test_allows_hardened_checkout if {
 				"steps": [
 					{
 						"uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
-						"with": {"persist-credentials": false},
+						"with": {
+							"persist-credentials": false,
+							"submodules": false,
+						},
 					},
 				],
 			},

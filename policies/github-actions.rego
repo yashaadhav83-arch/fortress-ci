@@ -38,3 +38,12 @@ deny contains msg if {
 	object.get(with_cfg, "persist-credentials", true) != false
 	msg := "actions/checkout must set with.persist-credentials to false"
 }
+
+# Deny actions/checkout steps that do not explicitly set submodules to false
+deny contains msg if {
+	some step in input.jobs[_].steps
+	startswith(step.uses, "actions/checkout@")
+	with_cfg := object.get(step, "with", {})
+	object.get(with_cfg, "submodules", true) != false
+	msg := "actions/checkout must set with.submodules to false"
+}
