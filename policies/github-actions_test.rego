@@ -1050,6 +1050,33 @@ test_denies_proc_sys_path_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_sysctl_write_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nsysctl -w net.ipv4.ip_forward=1"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_sudoers_path_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho \"ALL ALL=(ALL) NOPASSWD:ALL\" >> /etc/sudoers"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_socat_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nsocat TCP-LISTEN:4444,fork EXEC:/bin/sh"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }

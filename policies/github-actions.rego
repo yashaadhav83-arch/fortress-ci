@@ -1198,6 +1198,36 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not write into /proc/sys in run steps", [job_name])
 }
 
+# Deny modifying kernel parameters via sysctl inside run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bsysctl\b[^\n]*(-w\b|=)`, cmd)
+	msg := sprintf("Job '%s' must not modify kernel parameters via sysctl in run steps", [job_name])
+}
+
+# Deny referencing /etc/sudoers paths inside run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "/etc/sudoers")
+	msg := sprintf("Job '%s' must not reference /etc/sudoers in run steps", [job_name])
+}
+
+# Deny socat usage inside run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bsocat\b`, cmd)
+	msg := sprintf("Job '%s' must not use 'socat' inside run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
