@@ -1374,6 +1374,36 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not invoke raw socket or reverse-shell utilities in run steps", [job_name])
 }
 
+# Deny interactive or shell execution via docker exec or kubectl exec in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(docker|kubectl)\s+exec\b[^\n]*(\s+-(it|ti)\b|--\s+(ba|a|da|z)?sh\b|\s+(ba|a|da|z)?sh$)`, cmd)
+	msg := sprintf("Job '%s' must not run interactive or shell 'docker exec' / 'kubectl exec' in run steps", [job_name])
+}
+
+# Deny writing directly to block device nodes in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`(>|tee\s+[^\n]*|dd\s+[^\n]*of=)[^\n]*/dev/(sd|nvme|vd)[a-z0-9_-]*`, cmd)
+	msg := sprintf("Job '%s' must not target block device nodes in run steps", [job_name])
+}
+
+# Deny unpinned or :latest docker pull/build image references in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bdocker\s+(pull|build)\b[^\n]*:latest\b`, cmd)
+	msg := sprintf("Job '%s' must not use ':latest' in docker pull or build commands", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
