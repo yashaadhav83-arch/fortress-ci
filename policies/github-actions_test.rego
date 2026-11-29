@@ -1104,6 +1104,33 @@ test_denies_sshpass_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_github_output_heredoc_secret_injection if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ncat <<EOF >> \"$GITHUB_OUTPUT\"\nDEPLOY_TOKEN=val\nEOF"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_broad_chmod_perms_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nchmod -R a+rwx ./build"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_killall_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nkillall runner"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }

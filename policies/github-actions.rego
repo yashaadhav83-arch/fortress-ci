@@ -1258,6 +1258,38 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not use 'sshpass' inside run steps", [job_name])
 }
 
+# Deny GITHUB_OUTPUT heredoc injection carrying sensitive keys
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "GITHUB_OUTPUT")
+	contains(cmd, "<<")
+	regex.match(`(?i)(token|secret|password|passwd|private_key|api_key)`, cmd)
+	msg := sprintf("Job '%s' must not inject sensitive keys via GITHUB_OUTPUT heredoc", [job_name])
+}
+
+# Deny broad world-writable or all-rwx recursive chmod in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bchmod\b[^\n]*\b(a\+rwx|o\+w|0?777)\b`, cmd)
+	msg := sprintf("Job '%s' must not grant broad world-writable permissions via chmod in run steps", [job_name])
+}
+
+# Deny killall or broad signal/process termination commands in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(killall|kill\s+-9\s+-1)\b`, cmd)
+	msg := sprintf("Job '%s' must not run killall or kill -9 -1 in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
