@@ -517,6 +517,34 @@ deny contains msg if {
 	msg := "Using 'chmod 777' inside workflow shell steps is forbidden"
 }
 
+# Deny secrets.* references inside job-level env block
+deny contains msg if {
+	some job_name, job in input.jobs
+	some env_key, env_val in object.get(job, "env", {})
+	is_string(env_val)
+	contains(env_val, "secrets.")
+	msg := sprintf("Job '%s' env '%s' must not reference secrets directly", [job_name, env_key])
+}
+
+# Deny self-hosted or ubuntu-latest inside array-form runs-on
+deny contains msg if {
+	some job_name, job in input.jobs
+	runners := job["runs-on"]
+	is_array(runners)
+	some r in runners
+	r in {"self-hosted", "ubuntu-latest"}
+	msg := sprintf("Job '%s' runs-on array must not include forbidden label '%s'", [job_name, r])
+}
+
+# Deny broad destructive rm -rf commands in run steps
+deny contains msg if {
+	some step in input.jobs[_].steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\brm\b[^\n]*-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\s+(/|~|\*)(\s|$|;)`, cmd)
+	msg := "Destructive 'rm -rf' on root, home, or wildcard paths is forbidden"
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
