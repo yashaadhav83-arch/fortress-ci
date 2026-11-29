@@ -112,3 +112,10 @@ deny contains msg if {
 	label == "self-hosted"
 	msg := sprintf("Job '%s' must not use a self-hosted runner", [job_name])
 }
+
+# Deny continue-on-error: true on workflow steps
+deny contains msg if {
+	some step in input.jobs[_].steps
+	step["continue-on-error"] == true
+	msg := "Steps must not set continue-on-error to true"
+}
