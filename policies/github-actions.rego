@@ -114,6 +114,18 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not grant 'checks: write' permission", [job_name])
 }
 
+# Deny security-events: write at workflow or job scope
+deny contains msg if {
+	input.permissions["security-events"] == "write"
+	msg := "Workflow must not grant 'security-events: write' permission"
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions["security-events"] == "write"
+	msg := sprintf("Job '%s' must not grant 'security-events: write' permission", [job_name])
+}
+
 # Deny actions/checkout steps that do not explicitly disable credential persistence
 deny contains msg if {
 	some step in input.jobs[_].steps
