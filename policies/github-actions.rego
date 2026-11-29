@@ -644,6 +644,35 @@ deny contains msg if {
 	msg := sprintf("Job '%s' curl/wget command must fail fast on HTTP errors", [job_name])
 }
 
+# Deny workflow concurrency blocks missing cancel-in-progress: true
+deny contains msg if {
+	conc := object.get(input, "concurrency", null)
+	is_object(conc)
+	object.get(conc, "cancel-in-progress", false) != true
+	msg := "Workflow concurrency block must set 'cancel-in-progress: true'"
+}
+
+# Deny upload-artifact retention-days exceeding 14 days
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	startswith(object.get(step, "uses", ""), "actions/upload-artifact@")
+	retention := object.get(object.get(step, "with", {}), "retention-days", 0)
+	is_number(retention)
+	retention > 14
+	msg := sprintf("Job '%s' upload-artifact retention-days must not exceed 14", [job_name])
+}
+
+# Deny eval usage inside run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\beval\b`, cmd)
+	msg := sprintf("Job '%s' must not use 'eval' in shell steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

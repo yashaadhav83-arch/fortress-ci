@@ -558,6 +558,36 @@ test_denies_curl_without_fail_flag if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_concurrency_without_cancel_in_progress if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/concurrency",
+		"value": {"group": "ci-${{ github.ref }}", "cancel-in-progress": false},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_upload_artifact_excessive_retention if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {
+			"uses": "actions/upload-artifact@5d5d22fc3126615d013895d05c27c539e032d147",
+			"with": {"retention-days": 30},
+		},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_eval_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\neval \"echo hi\""},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
