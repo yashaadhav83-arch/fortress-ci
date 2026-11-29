@@ -410,6 +410,34 @@ deny contains msg if {
 	msg := sprintf("Job '%s' step env '%s' must not reference secrets directly", [job_name, env_key])
 }
 
+# Deny object-form job environment missing explicit name
+deny contains msg if {
+	some job_name, job in input.jobs
+	env_cfg := object.get(job, "environment", null)
+	is_object(env_cfg)
+	not env_cfg.name
+	msg := sprintf("Job '%s' environment object must specify 'name'", [job_name])
+}
+
+# Deny sh shell steps missing set -eu
+deny contains msg if {
+	some step in input.jobs[_].steps
+	step.shell == "sh"
+	cmd := step.run
+	is_string(cmd)
+	not contains(cmd, "set -eu")
+	msg := "POSIX sh steps must include 'set -eu'"
+}
+
+# Deny piping remote downloads directly to sh or bash
+deny contains msg if {
+	some step in input.jobs[_].steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`(curl|wget)\b[^\n]*\|\s*(sh|bash)\b`, cmd)
+	msg := "Piping downloaded content directly to sh or bash is forbidden"
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

@@ -26,7 +26,10 @@ jobs:
       - name: Install actionlint
         run: |
           set -euo pipefail
-          curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash -s -- latest /usr/local/bin
+          tmp_installer="$(mktemp)"
+          curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash -o "$tmp_installer"
+          bash "$tmp_installer" -s -- latest /usr/local/bin
+          rm -f "$tmp_installer"
 
       - name: Install zizmor
         run: |
@@ -87,8 +90,14 @@ jobs:
       - name: Install Trivy, Syft, Cosign, and Hadolint
         run: |
           set -euo pipefail
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
-          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
+          tmp_installer="$(mktemp)"
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh -o "$tmp_installer"
+          sh "$tmp_installer" -s -- -b /usr/local/bin
+          rm -f "$tmp_installer"
+          tmp_installer="$(mktemp)"
+          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh -o "$tmp_installer"
+          sh "$tmp_installer" -s -- -b /usr/local/bin
+          rm -f "$tmp_installer"
           COSIGN_VER=$(curl -sSL https://api.github.com/repos/sigstore/cosign/releases/latest \
             | grep -oE '"tag_name":\s*"v[^"]+"' | head -n 1 | cut -d'"' -f4)
           curl -sSfL "https://github.com/sigstore/cosign/releases/download/${COSIGN_VER}/cosign-linux-amd64" -o /usr/local/bin/cosign

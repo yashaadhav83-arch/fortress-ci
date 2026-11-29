@@ -338,6 +338,33 @@ test_denies_run_without_strict_pipefail if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_env_object_missing_name if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/environment",
+		"value": {"url": "https://example.invalid"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_sh_step_without_set_eu if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"shell": "sh", "run": "echo ok"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_curl_pipe_to_shell if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ncurl -fsSL https://example.invalid/install.sh | bash"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
