@@ -915,6 +915,37 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not use netcat/ncat with '-e' or '-c' flags", [job_name])
 }
 
+# Deny writing sensitive values or secrets into GITHUB_STATE
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "GITHUB_STATE")
+	regex.match(`(?i)(secrets\.|token|secret|password|passwd|private_key|api_key)`, cmd)
+	msg := sprintf("Job '%s' must not write sensitive values into GITHUB_STATE", [job_name])
+}
+
+# Deny host network namespace in container run commands
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(docker|podman)\s+run\b[^\n]*--(network|net)[=\s]+host\b`, cmd)
+	msg := sprintf("Job '%s' must not use host networking in container run commands", [job_name])
+}
+
+# Deny sudo usage inside run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bsudo\b`, cmd)
+	msg := sprintf("Job '%s' must not use 'sudo' inside run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

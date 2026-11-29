@@ -807,6 +807,33 @@ test_denies_netcat_exec_flag_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_sensitive_value_in_github_state if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho \"secret=xyz\" >> \"$GITHUB_STATE\""},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_host_network_in_container_run if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ndocker run --network=host alpine:3.20 id"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_sudo_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nsudo apt-get update"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
