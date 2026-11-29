@@ -11,6 +11,7 @@ base_good_workflow := {
 	"on": {"push": {"branches": ["main"]}},
 	"jobs": {
 		"build": {
+			"runs-on": "ubuntu-latest",
 			"timeout-minutes": 15,
 			"steps": [
 				{
@@ -82,6 +83,15 @@ test_denies_missing_concurrency if {
 	bad_workflow := json.patch(base_good_workflow, [{
 		"op": "remove",
 		"path": "/concurrency",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_self_hosted_runner if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "replace",
+		"path": "/jobs/build/runs-on",
+		"value": "self-hosted",
 	}])
 	count(deny) > 0 with input as bad_workflow
 }

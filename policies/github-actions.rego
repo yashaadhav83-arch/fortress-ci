@@ -96,3 +96,19 @@ deny contains msg if {
 	object.get(input.concurrency, "cancel-in-progress", false) != true
 	msg := "Workflow concurrency must set cancel-in-progress to true"
 }
+
+# Deny self-hosted runners on any job
+deny contains msg if {
+	some job_name, job in input.jobs
+	runner := job["runs-on"]
+	is_string(runner)
+	runner == "self-hosted"
+	msg := sprintf("Job '%s' must not use a self-hosted runner", [job_name])
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	some label in job["runs-on"]
+	label == "self-hosted"
+	msg := sprintf("Job '%s' must not use a self-hosted runner", [job_name])
+}
