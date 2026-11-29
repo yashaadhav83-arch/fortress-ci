@@ -790,6 +790,37 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not use unbounded 'while true' loops in run steps", [job_name])
 }
 
+# Deny piping remote downloads directly to shell interpreters
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(curl|wget)\b[^\n]*\|\s*(ba)?sh\b`, cmd)
+	msg := sprintf("Job '%s' must not pipe remote downloads directly into sh or bash", [job_name])
+}
+
+# Deny writing credential/token variables into GITHUB_ENV
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`GITHUB_ENV`, cmd)
+	regex.match(`(?i)(token|secret|password|passwd|private_key|api_key)`, cmd)
+	msg := sprintf("Job '%s' must not write sensitive values into GITHUB_ENV", [job_name])
+}
+
+# Deny job service container images not pinned to a @sha256: digest
+deny contains msg if {
+	some job_name, job in input.jobs
+	some svc_name, svc in object.get(job, "services", {})
+	img := object.get(svc, "image", "")
+	is_string(img)
+	not contains(img, "@sha256:")
+	msg := sprintf("Job '%s' service '%s' image '%s' must be pinned with @sha256:", [job_name, svc_name, img])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

