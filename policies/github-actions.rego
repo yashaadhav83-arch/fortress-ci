@@ -977,6 +977,36 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not use 'su' inside run steps", [job_name])
 }
 
+# Deny host IPC namespace in container run commands
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(docker|podman)\s+run\b[^\n]*--ipc[=\s]+host\b`, cmd)
+	msg := sprintf("Job '%s' must not use host IPC namespace in container run commands", [job_name])
+}
+
+# Deny disabling seccomp or apparmor profiles in container run commands
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(docker|podman)\s+run\b[^\n]*--security-opt[=\s]+(seccomp|apparmor)[=:]+unconfined\b`, cmd)
+	msg := sprintf("Job '%s' must not disable seccomp or apparmor in container run commands", [job_name])
+}
+
+# Deny world-writable 777 permissions via chmod in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bchmod\b[^\n]*\b777\b`, cmd)
+	msg := sprintf("Job '%s' must not grant 777 world-writable permissions in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

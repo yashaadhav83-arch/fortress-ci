@@ -861,6 +861,33 @@ test_denies_su_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_host_ipc_in_container_run if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ndocker run --ipc=host alpine:3.20 id"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_unconfined_seccomp_in_container_run if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ndocker run --security-opt=seccomp=unconfined alpine:3.20 id"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_chmod_777_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nchmod -R 777 ./dist"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
