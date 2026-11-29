@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPT_PATH = REPO_ROOT / "scripts" / "risk_gate.py"
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import risk_gate
 
 
@@ -60,6 +63,51 @@ class TestRiskGate(unittest.TestCase):
         self.bundle.unlink()
         verdict = risk_gate.evaluate_risk(self.trivy, self.sbom, self.bundle, max_high=0, max_crit=0)
         self.assertEqual(verdict["decision"], "BLOCK")
+
+    def test_cli_exits_zero_on_allow(self) -> None:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT_PATH),
+                "--trivy-json",
+                str(self.trivy),
+                "--sbom",
+                str(self.sbom),
+                "--bundle",
+                str(self.bundle),
+                "--max-high",
+                "0",
+                "--max-critical",
+                "0",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stdout + proc.stderr)
+
+    def test_cli_exits_nonzero_on_block(self) -> None:
+        self.bundle.unlink()
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT_PATH),
+                "--trivy-json",
+                str(self.trivy),
+                "--sbom",
+                str(self.sbom),
+                "--bundle",
+                str(self.bundle),
+                "--max-high",
+                "0",
+                "--max-critical",
+                "0",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(proc.returncode, 0)
 
 
 if __name__ == "__main__":
