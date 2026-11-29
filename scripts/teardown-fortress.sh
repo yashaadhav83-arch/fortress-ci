@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CLUSTER_NAME="${1:-fortress-lab}"
-
-if kind get clusters 2>/dev/null | grep -qx "$CLUSTER_NAME"; then
-  echo "Deleting Kind cluster '$CLUSTER_NAME'..."
-  kind delete cluster --name "$CLUSTER_NAME"
-else
-  echo "Kind cluster '$CLUSTER_NAME' not present; skipping delete."
+if command -v kind >/dev/null 2>&1; then
+  if kind get clusters 2>/dev/null | grep -qx "fortress-lab"; then
+    kind delete cluster --name fortress-lab
+  fi
 fi
 
-rm -rf /tmp/fortress-ci-run
-echo "Cleaned /tmp/fortress-ci-run."
-kind get clusters || true
+rm -rf /tmp/fortress-ci-run /tmp/fortress-verify.*
+
+echo "Fortress CI local teardown complete."
