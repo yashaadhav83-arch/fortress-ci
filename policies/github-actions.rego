@@ -1067,6 +1067,38 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not use 'mkfs' or 'wipefs' inside run steps", [job_name])
 }
 
+# Deny GITHUB_ENV heredoc injection carrying sensitive keys or PATH overrides
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "GITHUB_ENV")
+	contains(cmd, "<<")
+	regex.match(`(?i)(token|secret|password|passwd|private_key|api_key|^PATH=)`, cmd)
+	msg := sprintf("Job '%s' must not inject sensitive keys or PATH via GITHUB_ENV heredoc", [job_name])
+}
+
+# Deny disabling SSH host key verification in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`(StrictHostKeyChecking[=\s]+no|UserKnownHostsFile[=\s]+/dev/null)`, cmd)
+	msg := sprintf("Job '%s' must not disable SSH host key verification in run steps", [job_name])
+}
+
+# Deny modifying firewall rules with iptables or ufw inside run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(iptables|ufw)\b`, cmd)
+	msg := sprintf("Job '%s' must not modify firewall rules with iptables or ufw in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

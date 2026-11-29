@@ -942,6 +942,33 @@ test_denies_mkfs_or_wipefs_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_github_env_heredoc_secret_injection if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ncat <<EOF >> \"$GITHUB_ENV\"\nAPI_TOKEN=secretval\nEOF"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_ssh_strict_host_key_checking_disabled if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nssh -o StrictHostKeyChecking=no user@example.invalid true"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_iptables_or_ufw_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\niptables -F"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
