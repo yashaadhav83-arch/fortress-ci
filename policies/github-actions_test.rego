@@ -726,6 +726,33 @@ test_denies_unpinned_service_container_image if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_unpinned_job_container_image if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/container",
+		"value": {"image": "node:20-alpine"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_parent_path_in_github_path if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho \"../bin\" >> \"$GITHUB_PATH\""},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_set_x_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euxo pipefail\necho debug"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }

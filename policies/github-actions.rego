@@ -821,6 +821,38 @@ deny contains msg if {
 	msg := sprintf("Job '%s' service '%s' image '%s' must be pinned with @sha256:", [job_name, svc_name, img])
 }
 
+# Deny job-level container image not pinned with @sha256:
+deny contains msg if {
+	some job_name, job in input.jobs
+	ctr := object.get(job, "container", null)
+	is_object(ctr)
+	img := object.get(ctr, "image", "")
+	is_string(img)
+	not contains(img, "@sha256:")
+	msg := sprintf("Job '%s' container image '%s' must be pinned with @sha256:", [job_name, img])
+}
+
+# Deny parent traversal or unsafe path injection into GITHUB_PATH
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "GITHUB_PATH")
+	contains(cmd, "..")
+	msg := sprintf("Job '%s' must not write parent-traversing paths into GITHUB_PATH", [job_name])
+}
+
+# Deny enabling shell xtrace ('set -x') in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bset\b[^\n]*-[a-zA-Z]*x`, cmd)
+	msg := sprintf("Job '%s' must not enable shell xtrace ('set -x') in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
