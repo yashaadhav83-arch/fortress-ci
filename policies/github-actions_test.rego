@@ -499,6 +499,39 @@ test_denies_broad_rm_rf_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_secret_in_step_env if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {
+			"env": {"TOKEN": "${{ secrets.TOKEN }}"},
+			"run": "set -euo pipefail\necho ok",
+		},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_continue_on_error_true if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {
+			"continue-on-error": true,
+			"run": "set -euo pipefail\necho ok",
+		},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_unpinned_tag_action_ref if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"uses": "actions/setup-node@v4"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }

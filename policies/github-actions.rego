@@ -573,6 +573,39 @@ deny contains msg if {
 	msg := "Destructive 'rm -rf' on root, home, or wildcard paths is forbidden"
 }
 
+# Deny secrets.* references inside step-level env block
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	some env_key, env_val in object.get(step, "env", {})
+	is_string(env_val)
+	contains(env_val, "secrets.")
+	msg := sprintf("Job '%s' step env '%s' must not reference secrets directly", [job_name, env_key])
+}
+
+# Deny continue-on-error: true on workflow steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	object.get(step, "continue-on-error", false) == true
+	msg := sprintf("Job '%s' step must not set continue-on-error to true", [job_name])
+}
+
+# Deny third-party uses steps not pinned to a 40-character SHA
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	ref := object.get(step, "uses", "")
+	is_string(ref)
+	contains(ref, "@")
+	not startswith(ref, "./")
+	not startswith(ref, "docker://")
+	parts := split(ref, "@")
+	sha := parts[count(parts) - 1]
+	not regex.match(`^[0-9a-fA-F]{40}$`, sha)
+	msg := sprintf("Job '%s' action '%s' must be pinned to a 40-character commit SHA", [job_name, ref])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
