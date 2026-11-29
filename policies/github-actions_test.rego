@@ -615,6 +615,36 @@ test_denies_secrets_reference_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_pull_request_target_trigger if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/on/pull_request_target",
+		"value": {"types": ["opened"]},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_cache_in_temp_dir if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {
+			"uses": "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830",
+			"with": {"path": "/tmp/cache", "key": "test-key"},
+		},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_redirect_to_etc_or_bin if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho bad > /usr/local/bin/tool"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }

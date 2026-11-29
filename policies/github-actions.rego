@@ -702,6 +702,35 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not reference secrets directly inside run steps", [job_name])
 }
 
+# Deny pull_request_target workflow trigger
+deny contains msg if {
+	on_cfg := object.get(input, "on", {})
+	is_object(on_cfg)
+	object.get(on_cfg, "pull_request_target", null) != null
+	msg := "Workflow trigger 'pull_request_target' is forbidden"
+}
+
+# Deny actions/cache targeting temporary directories
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	startswith(object.get(step, "uses", ""), "actions/cache@")
+	cache_path := object.get(object.get(step, "with", {}), "path", "")
+	is_string(cache_path)
+	regex.match(`(^|[/\s])/?(var/)?tmp(/|$)`, cache_path)
+	msg := sprintf("Job '%s' actions/cache path '%s' must not target temp directories", [job_name, cache_path])
+}
+
+# Deny shell output redirection into /etc or /usr/local/bin
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`>\s*/(etc|usr/local/bin)/`, cmd)
+	msg := sprintf("Job '%s' must not redirect output into /etc or /usr/local/bin", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
