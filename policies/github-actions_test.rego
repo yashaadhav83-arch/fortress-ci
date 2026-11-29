@@ -188,6 +188,24 @@ test_denies_attestations_write_permission if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_organization_administration_write_permission if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/permissions/organization-administration",
+		"value": "write",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_repository_projects_write_permission if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/permissions/repository-projects",
+		"value": "write",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_denies_unpinned_docker_step if {
 	bad_workflow := json.patch(base_good_workflow, [{
 		"op": "add",

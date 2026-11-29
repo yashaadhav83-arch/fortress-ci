@@ -210,6 +210,30 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not grant 'attestations: write' permission", [job_name])
 }
 
+# Deny organization-administration: write at workflow or job scope
+deny contains msg if {
+	input.permissions["organization-administration"] == "write"
+	msg := "Workflow must not grant 'organization-administration: write' permission"
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions["organization-administration"] == "write"
+	msg := sprintf("Job '%s' must not grant 'organization-administration: write' permission", [job_name])
+}
+
+# Deny repository-projects: write at workflow or job scope
+deny contains msg if {
+	input.permissions["repository-projects"] == "write"
+	msg := "Workflow must not grant 'repository-projects: write' permission"
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions["repository-projects"] == "write"
+	msg := sprintf("Job '%s' must not grant 'repository-projects: write' permission", [job_name])
+}
+
 # Deny actions/checkout steps that do not explicitly disable credential persistence
 deny contains msg if {
 	some step in input.jobs[_].steps
