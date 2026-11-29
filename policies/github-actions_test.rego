@@ -152,6 +152,24 @@ test_denies_pull_requests_write_permission if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_discussions_write_permission if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/permissions/discussions",
+		"value": "write",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_pages_write_permission if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/permissions/pages",
+		"value": "write",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_denies_unpinned_docker_step if {
 	bad_workflow := json.patch(base_good_workflow, [{
 		"op": "add",

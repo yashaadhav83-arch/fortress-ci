@@ -162,6 +162,30 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not grant 'pull-requests: write' permission", [job_name])
 }
 
+# Deny discussions: write at workflow or job scope
+deny contains msg if {
+	input.permissions.discussions == "write"
+	msg := "Workflow must not grant 'discussions: write' permission"
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions.discussions == "write"
+	msg := sprintf("Job '%s' must not grant 'discussions: write' permission", [job_name])
+}
+
+# Deny pages: write at workflow or job scope
+deny contains msg if {
+	input.permissions.pages == "write"
+	msg := "Workflow must not grant 'pages: write' permission"
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions.pages == "write"
+	msg := sprintf("Job '%s' must not grant 'pages: write' permission", [job_name])
+}
+
 # Deny actions/checkout steps that do not explicitly disable credential persistence
 deny contains msg if {
 	some step in input.jobs[_].steps
