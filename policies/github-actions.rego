@@ -1290,6 +1290,37 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not run killall or kill -9 -1 in run steps", [job_name])
 }
 
+# Deny non-lease force pushes in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bgit\s+push\b[^\n]*(\s--force\b|\s-f\b)`, cmd)
+	not contains(cmd, "--force-with-lease")
+	msg := sprintf("Job '%s' must not use 'git push --force' or '-f' in run steps", [job_name])
+}
+
+# Deny recursive deletion targeting root or system directories in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\brm\b[^\n]*(\s-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b[^\n]*\s+(/\*|/(\s|$|;|&|\|)|/(etc|usr|var|boot|root|bin|sbin|lib|lib64|opt|srv|dev|proc|sys)(/|[\s;&|]|$))`, cmd)
+	msg := sprintf("Job '%s' must not run destructive recursive rm on root or system paths", [job_name])
+}
+
+# Deny piping curl or wget directly into scripting interpreters in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(curl|wget)\b[^\n]*\|\s*(python3?|perl|node|ruby)\b`, cmd)
+	msg := sprintf("Job '%s' must not pipe curl or wget directly into an interpreter", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
