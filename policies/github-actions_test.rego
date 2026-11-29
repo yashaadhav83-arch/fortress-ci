@@ -365,6 +365,33 @@ test_denies_curl_pipe_to_shell if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_sudo_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nsudo apt-get update"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_job_level_id_token_write if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/permissions",
+		"value": {"id-token": "write"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_job_level_contents_write if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/permissions",
+		"value": {"contents": "write"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }

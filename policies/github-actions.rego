@@ -438,6 +438,29 @@ deny contains msg if {
 	msg := "Piping downloaded content directly to sh or bash is forbidden"
 }
 
+# Deny sudo usage inside run steps
+deny contains msg if {
+	some step in input.jobs[_].steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bsudo\b`, cmd)
+	msg := "Using 'sudo' inside workflow shell steps is forbidden"
+}
+
+# Deny job-level id-token: write escalation
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions["id-token"] == "write"
+	msg := sprintf("Job '%s' must not escalate to 'id-token: write'", [job_name])
+}
+
+# Deny job-level contents: write escalation
+deny contains msg if {
+	some job_name, job in input.jobs
+	job.permissions.contents == "write"
+	msg := sprintf("Job '%s' must not escalate to 'contents: write'", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
