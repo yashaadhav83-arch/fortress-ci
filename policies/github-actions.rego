@@ -673,6 +673,35 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not use 'eval' in shell steps", [job_name])
 }
 
+# Deny matrix strategy max-parallel exceeding 4
+deny contains msg if {
+	some job_name, job in input.jobs
+	max_p := object.get(object.get(job, "strategy", {}), "max-parallel", 0)
+	is_number(max_p)
+	max_p > 4
+	msg := sprintf("Job '%s' strategy max-parallel must not exceed 4", [job_name])
+}
+
+# Deny unencrypted git:// or http:// clone/remote URLs in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(git\s+(clone|fetch|remote)|curl|wget)\b[^\n]*\b(git|http)://`, cmd)
+	msg := sprintf("Job '%s' must use encrypted https:// or ssh URLs instead of git:// or http://", [job_name])
+}
+
+# Deny printing or exposing secrets.* expressions in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	contains(cmd, "secrets.")
+	msg := sprintf("Job '%s' must not reference secrets directly inside run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

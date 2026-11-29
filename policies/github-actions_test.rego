@@ -588,6 +588,33 @@ test_denies_eval_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_excessive_matrix_max_parallel if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/strategy",
+		"value": {"max-parallel": 8},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_cleartext_git_or_http_url_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ngit clone http://example.invalid/repo.git"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_secrets_reference_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho ${{ secrets.NPM_TOKEN }}"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
