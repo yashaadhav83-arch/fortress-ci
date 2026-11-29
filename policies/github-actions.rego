@@ -1007,6 +1007,36 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not grant 777 world-writable permissions in run steps", [job_name])
 }
 
+# Deny passing host --device flags in container run commands
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(docker|podman)\s+run\b[^\n]*--device[=\s]+`, cmd)
+	msg := sprintf("Job '%s' must not pass '--device' in container run commands", [job_name])
+}
+
+# Deny passing --env-file in container run commands
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(docker|podman)\s+run\b[^\n]*--env-file[=\s]+`, cmd)
+	msg := sprintf("Job '%s' must not pass '--env-file' in container run commands", [job_name])
+}
+
+# Deny dd writing directly to /dev/ targets in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bdd\b[^\n]*\bof=/dev/`, cmd)
+	msg := sprintf("Job '%s' must not use 'dd' with output targeting /dev/", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
