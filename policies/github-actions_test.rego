@@ -672,6 +672,33 @@ test_denies_background_ampersand_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_checkout_persist_credentials_true if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/0/with/persist-credentials",
+		"value": true,
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_checkout_with_submodules if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/0/with/submodules",
+		"value": "recursive",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_while_true_loop_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nwhile true; do echo loop; done"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }

@@ -761,6 +761,35 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not background commands with '&' in run steps", [job_name])
 }
 
+# Deny actions/checkout with persist-credentials set to true
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	startswith(object.get(step, "uses", ""), "actions/checkout@")
+	object.get(object.get(step, "with", {}), "persist-credentials", false) == true
+	msg := sprintf("Job '%s' actions/checkout must not set persist-credentials to true", [job_name])
+}
+
+# Deny actions/checkout pulling git submodules
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	startswith(object.get(step, "uses", ""), "actions/checkout@")
+	sub := object.get(object.get(step, "with", {}), "submodules", "")
+	sub in {true, "true", "recursive"}
+	msg := sprintf("Job '%s' actions/checkout must not enable submodules", [job_name])
+}
+
+# Deny unbounded 'while true' loops inside run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bwhile\s+true\b`, cmd)
+	msg := sprintf("Job '%s' must not use unbounded 'while true' loops in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
