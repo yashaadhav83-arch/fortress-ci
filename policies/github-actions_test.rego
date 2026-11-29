@@ -89,6 +89,15 @@ test_denies_packages_write_permission if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_actions_write_permission if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/permissions/actions",
+		"value": "write",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_denies_unpinned_docker_step if {
 	bad_workflow := json.patch(base_good_workflow, [{
 		"op": "add",
