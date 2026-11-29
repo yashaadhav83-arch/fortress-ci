@@ -1,24 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT"
-
-echo "[1/2] Running Conftest policy check on GitHub Actions workflow..."
+echo "[1/3] Running Conftest policy check on GitHub Actions workflow..."
 conftest test --policy policies/github-actions.rego .github/workflows/ci-baseline.yml
 
-echo "[2/2] Validating Kubernetes ValidatingAdmissionPolicy YAML manifests..."
+echo "[2/3] Validating Kubernetes ValidatingAdmissionPolicy YAML manifests..."
 python3 -c '
-import pathlib, yaml
-
-files = [
-    "policies/vap-fortress-disallow-latest-and-root.yaml",
-    "policies/vapb-fortress-disallow-latest-and-root-binding.yaml",
-]
-for f in files:
-    doc = yaml.safe_load(pathlib.Path(f).read_text())
-    assert isinstance(doc, dict), f"Empty or invalid YAML in {f}"
-    assert doc.get("apiVersion") == "admissionregistration.k8s.io/v1", f"Unexpected apiVersion in {f}"
-    assert doc.get("metadata", {}).get("name"), f"Missing metadata.name in {f}"
+import yaml, pathlib
+for p in ["policies/vap-fortress-disallow-latest-and-root.yaml", "policies/vapb-fortress-disallow-latest-and-root-binding.yaml"]:
+    doc = yaml.safe_load(pathlib.Path(p).read_text())
+    assert doc["apiVersion"] == "admissionregistration.k8s.io/v1", f"Invalid apiVersion in {p}"
+    assert doc["metadata"]["name"], f"Missing metadata.name in {p}"
 print("All policy manifests valid.")
 '
+
+echo "[3/3] Running RiskGate unit tests..."
+python3 -m unittest discover -s tests -q
+echo "All RiskGate unit tests passed."
