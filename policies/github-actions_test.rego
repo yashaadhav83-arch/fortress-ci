@@ -1023,6 +1023,33 @@ test_denies_dev_tcp_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_eval_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\neval \"echo hi\""},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_crontab_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ncrontab -l"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_proc_sys_path_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho 1 > /proc/sys/net/ipv4/ip_forward"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
