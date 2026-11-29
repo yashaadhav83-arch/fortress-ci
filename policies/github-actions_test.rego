@@ -532,6 +532,32 @@ test_denies_unpinned_tag_action_ref if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_job_missing_timeout if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "remove",
+		"path": "/jobs/build/timeout-minutes",
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_unpinned_docker_digest_ref if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"uses": "docker://alpine:3.20"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_curl_without_fail_flag if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ncurl -sSL https://example.invalid/data.json -o /tmp/data.json"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }

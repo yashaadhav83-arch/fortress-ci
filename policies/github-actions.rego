@@ -606,6 +606,44 @@ deny contains msg if {
 	msg := sprintf("Job '%s' action '%s' must be pinned to a 40-character commit SHA", [job_name, ref])
 }
 
+# Deny jobs missing timeout-minutes or exceeding 60 minutes
+deny contains msg if {
+	some job_name, job in input.jobs
+	timeout := object.get(job, "timeout-minutes", null)
+	timeout == null
+	msg := sprintf("Job '%s' must specify 'timeout-minutes'", [job_name])
+}
+
+deny contains msg if {
+	some job_name, job in input.jobs
+	timeout := object.get(job, "timeout-minutes", 0)
+	is_number(timeout)
+	timeout > 60
+	msg := sprintf("Job '%s' timeout-minutes must not exceed 60", [job_name])
+}
+
+# Deny docker:// action references missing a @sha256: digest
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	ref := object.get(step, "uses", "")
+	is_string(ref)
+	startswith(ref, "docker://")
+	not contains(ref, "@sha256:")
+	msg := sprintf("Job '%s' docker action '%s' must be pinned with @sha256:", [job_name, ref])
+}
+
+# Deny curl or wget invocations missing fail-fast flags
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(curl|wget)\b`, cmd)
+	not regex.match(`\b(curl|wget)\b[^\n]*(-[a-zA-Z]*f[a-zA-Z]*|--fail)\b`, cmd)
+	msg := sprintf("Job '%s' curl/wget command must fail fast on HTTP errors", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps
