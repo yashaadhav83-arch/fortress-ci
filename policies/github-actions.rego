@@ -1344,6 +1344,36 @@ deny contains msg if {
 	msg := sprintf("Job '%s' must not combine 'eval' with command substitution in run steps", [job_name])
 }
 
+# Deny privileged docker run or SYS_ADMIN/ALL capability additions in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\bdocker\s+run\b[^\n]*(--privileged|--cap-add[=\s]+(SYS_ADMIN|ALL))\b`, cmd)
+	msg := sprintf("Job '%s' must not run privileged containers or grant SYS_ADMIN/ALL capabilities", [job_name])
+}
+
+# Deny tee -a writes into GITHUB_ENV or GITHUB_PATH in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\btee\b[^\n]*-a[^\n]*\$(GITHUB_ENV|GITHUB_PATH)\b`, cmd)
+	msg := sprintf("Job '%s' must not append to GITHUB_ENV or GITHUB_PATH using tee -a", [job_name])
+}
+
+# Deny raw socket or reverse-shell utilities in run steps
+deny contains msg if {
+	some job_name, job in input.jobs
+	some step in job.steps
+	cmd := step.run
+	is_string(cmd)
+	regex.match(`\b(ncat|socat|telnet)\b[^\n]*\b[0-9]{1,5}\b`, cmd)
+	msg := sprintf("Job '%s' must not invoke raw socket or reverse-shell utilities in run steps", [job_name])
+}
+
 # Deny run steps that do not enable set -euo pipefail
 deny contains msg if {
 	some step in input.jobs[_].steps

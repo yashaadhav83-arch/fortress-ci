@@ -1239,6 +1239,33 @@ test_denies_eval_command_substitution_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_privileged_docker_run_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ndocker run --privileged alpine:3.20 id"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_tee_append_github_env_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho FOO=bar | tee -a $GITHUB_ENV"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_raw_socket_tool_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nncat 192.0.2.10 4444"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
