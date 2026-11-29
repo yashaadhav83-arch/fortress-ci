@@ -834,6 +834,33 @@ test_denies_sudo_in_run_step if {
 	count(deny) > 0 with input as bad_workflow
 }
 
+test_denies_sensitive_value_in_github_path if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\necho \"token_dir\" >> \"$GITHUB_PATH\""},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_host_pid_in_container_run if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\ndocker run --pid=host alpine:3.20 ps aux"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
+test_denies_su_in_run_step if {
+	bad_workflow := json.patch(base_good_workflow, [{
+		"op": "add",
+		"path": "/jobs/build/steps/-",
+		"value": {"run": "set -euo pipefail\nsu - root -c id"},
+	}])
+	count(deny) > 0 with input as bad_workflow
+}
+
 test_allows_hardened_checkout if {
 	count(deny) == 0 with input as base_good_workflow
 }
