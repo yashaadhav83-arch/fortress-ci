@@ -92,6 +92,17 @@ def main() -> int:
                                 ):
                                     print(f"Invalid auditAnnotation entry in {yml}", file=sys.stderr)
                                     return 1
+                        param_kind = spec.get("paramKind")
+                        if param_kind is not None:
+                            if (
+                                not isinstance(param_kind, dict)
+                                or not isinstance(param_kind.get("apiVersion"), str)
+                                or not param_kind["apiVersion"].strip()
+                                or not isinstance(param_kind.get("kind"), str)
+                                or not param_kind["kind"].strip()
+                            ):
+                                print(f"Invalid paramKind on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
+                                return 1
                     if kind == "ValidatingAdmissionPolicyBinding":
                         pol_name = spec.get("policyName") if isinstance(spec, dict) else None
                         if not isinstance(pol_name, str) or not pol_name.strip():
