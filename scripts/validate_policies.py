@@ -37,10 +37,17 @@ def main() -> int:
         if not isinstance(components, list):
             print(f"Invalid CycloneDX SBOM structure in {sbom_file}", file=sys.stderr)
             return 1
+        seen_refs: set[str] = set()
         for comp in components:
-            if not isinstance(comp, dict) or not comp.get("name"):
-                print(f"SBOM component missing name in {sbom_file}", file=sys.stderr)
+            if not isinstance(comp, dict) or not isinstance(comp.get("name"), str) or not comp["name"].strip():
+                print(f"SBOM component missing valid name in {sbom_file}", file=sys.stderr)
                 return 1
+            bom_ref = comp.get("bom-ref")
+            if isinstance(bom_ref, str) and bom_ref:
+                if bom_ref in seen_refs:
+                    print(f"Duplicate bom-ref {bom_ref} in {sbom_file}", file=sys.stderr)
+                    return 1
+                seen_refs.add(bom_ref)
     print("CycloneDX SBOM files verified.")
 
     dockerfile = root / "Dockerfile.sample"
