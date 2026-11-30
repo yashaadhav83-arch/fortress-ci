@@ -25,6 +25,10 @@ def main() -> int:
                     if not isinstance(item, dict) or not item.get("kind"):
                         print(f"Invalid Kubernetes manifest in {yml}", file=sys.stderr)
                         return 1
+                    api_ver = item.get("apiVersion")
+                    if not isinstance(api_ver, str) or not api_ver.strip():
+                        print(f"Missing apiVersion in {yml}", file=sys.stderr)
+                        return 1
                     meta = item.get("metadata")
                     if isinstance(meta, dict) and not meta.get("name"):
                         print(f"Missing metadata.name in {yml}", file=sys.stderr)
