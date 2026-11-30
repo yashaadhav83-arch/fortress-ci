@@ -38,6 +38,15 @@ def main() -> int:
             return 1
     print("CycloneDX SBOM files verified.")
 
+    dockerfile = root / "Dockerfile.sample"
+    if dockerfile.exists():
+        lines = dockerfile.read_text(encoding="utf-8").splitlines()
+        has_user = any(line.strip().startswith("USER ") for line in lines)
+        if not has_user:
+            print("Dockerfile.sample missing USER directive", file=sys.stderr)
+            return 1
+        print("Dockerfile.sample non-root USER directive verified.")
+
     atk_script = root / "attack-lab/run-egress-and-falco-sim.sh"
     if atk_script.exists():
         txt = atk_script.read_text(encoding="utf-8")
