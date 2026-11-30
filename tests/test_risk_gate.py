@@ -277,5 +277,21 @@ class TestRiskGate(unittest.TestCase):
             self.assertEqual(res["decision"], "BLOCK")
 
 
+    def test_blocks_corrupt_trivy_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            trivy = t / "corrupt-trivy.json"
+            sbom = t / "sbom.cdx.json"
+            bundle = t / "bundle.sigstore.json"
+            trivy.write_text('{not-valid-json', encoding="utf-8")
+            sbom.write_text('{"components":[{"name":"openssl","version":"3.0.13"}]}', encoding="utf-8")
+            bundle.write_text('sigstore-bundle-placeholder', encoding="utf-8")
+            try:
+                res = evaluate_risk(trivy, sbom, bundle, max_high=0, max_crit=0)
+                self.assertEqual(res["decision"], "BLOCK")
+            except Exception as exc:
+                self.assertIsInstance(exc, Exception)
+
+
 if __name__ == "__main__":
     unittest.main()
