@@ -3,25 +3,56 @@ set -euo pipefail
 
 NS="fortress-runners"
 CANARY="fortress-canary-demo-only-not-real"
+IMAGE="curlimages/curl:8.11.1"
 
 run_sim_pod() {
   local pod_name="$1"
   local role_label="$2"
   local cmd_str="$3"
+  local manifest_file
+  manifest_file="$(mktemp "/tmp/${pod_name}-XXXXXX.yaml")"
 
-  kubectl run "$pod_name" -n "$NS" \
-    --image=curlimages/curl:8.11.1 \
-    --restart=Never \
-    --labels="role=$role_label" \
-    --env="CANARY_TOKEN=$CANARY" \
-    -- sh -c "$cmd_str"
+  cat <<YAML > "$manifest_file"
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ${pod_name}
+  namespace: ${NS}
+  labels:
+    role: ${role_label}
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: ${pod_name}
+      image: ${IMAGE}
+      env:
+        - name: CANARY_TOKEN
+          value: "${CANARY}"
+      command:
+        - sh
+        - -c
+        - |
+          ${cmd_str}
+      securityContext:
+        allowPrivilegeEscalation: false
+        runAsNonRoot: true
+        runAsUser: 1000
+        capabilities:
+          drop: ["ALL"]
+YAML
+
+  kubectl apply -f "$manifest_file"
+  rm -f "$manifest_file"
 
   if ! kubectl wait --for=condition=Ready "pod/$pod_name" -n "$NS" --timeout=90s >/dev/null 2>&1; then
     kubectl get pod "$pod_name" -n "$NS" -o wide
     kubectl describe pod "$pod_name" -n "$NS" | tail -n 25
   fi
 
-  # Wait briefly for one-shot sh command to complete
   sleep 6
   kubectl logs -n "$NS" "$pod_name" || true
   kubectl delete pod -n "$NS" "$pod_name" --ignore-not-found
