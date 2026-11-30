@@ -18,6 +18,7 @@ pipeline {
         sh '''
           set -euo pipefail
           bash -n scripts/check-policies.sh scripts/verify-fortress.sh scripts/audit-fortress.sh
+          python3 -m py_compile scripts/record_metrics.py
         '''
       }
     }
@@ -66,12 +67,22 @@ DOCKERFILE
               --yes \
               "${WORK_DIR}/image-sbom.cdx.json"
 
+            set +e
             python3 scripts/risk_gate.py \
               --trivy-json "${WORK_DIR}/image-trivy.json" \
               --sbom "${WORK_DIR}/image-sbom.cdx.json" \
               --bundle "${WORK_DIR}/image-sbom.cdx.json.sigstore.json" \
               --max-high 50 \
-              --max-critical 0
+              --max-critical 0 > "${WORK_DIR}/risk-gate.json"
+            GATE_RC=$?
+            set -e
+
+            python3 scripts/record_metrics.py \
+              --trivy-json "${WORK_DIR}/image-trivy.json" \
+              --risk-gate-json "${WORK_DIR}/risk-gate.json"
+
+            cat "${WORK_DIR}/risk-gate.json"
+            test "${GATE_RC}" -eq 0
 
             echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin
             docker push "${DOCKERHUB_REPO}:${IMAGE_TAG}"

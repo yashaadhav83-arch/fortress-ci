@@ -3,5 +3,6 @@ global:
 
 scrape_configs:
   - job_name: fortress_ci
+    metrics_path: /metrics
     static_configs:
       - targets: ["fortress-metrics:9105"]
