@@ -59,9 +59,27 @@ def main() -> int:
                             print(f"Invalid failurePolicy '{fail_pol}' in {yml}", file=sys.stderr)
                             return 1
                         match_c = spec.get("matchConstraints")
-                        if match_c is not None and not isinstance(match_c, dict):
-                            print(f"Invalid matchConstraints on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
-                            return 1
+                        if match_c is not None:
+                            if not isinstance(match_c, dict):
+                                print(f"Invalid matchConstraints on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
+                                return 1
+                            res_rules = match_c.get("resourceRules")
+                            if res_rules is not None:
+                                if not isinstance(res_rules, list):
+                                    print(f"Invalid resourceRules on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
+                                    return 1
+                                for rr in res_rules:
+                                    if (
+                                        not isinstance(rr, dict)
+                                        or not isinstance(rr.get("apiGroups"), list)
+                                        or not rr["apiGroups"]
+                                        or not isinstance(rr.get("apiVersions"), list)
+                                        or not rr["apiVersions"]
+                                        or not isinstance(rr.get("resources"), list)
+                                        or not rr["resources"]
+                                    ):
+                                        print(f"Invalid resourceRule entry in {yml}", file=sys.stderr)
+                                        return 1
                         match_conds = spec.get("matchConditions")
                         if match_conds is not None:
                             if not isinstance(match_conds, list):
