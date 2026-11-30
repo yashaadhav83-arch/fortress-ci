@@ -264,5 +264,18 @@ class TestRiskGate(unittest.TestCase):
             self.assertEqual(res["decision"], "BLOCK")
 
 
+    def test_blocks_empty_sbom_components(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            trivy = t / "trivy.json"
+            sbom = t / "sbom.cdx.json"
+            bundle = t / "bundle.sigstore.json"
+            trivy.write_text('{"Results":[]}', encoding="utf-8")
+            sbom.write_text('{"components":[]}', encoding="utf-8")
+            bundle.write_text('sigstore-bundle-placeholder', encoding="utf-8")
+            res = evaluate_risk(trivy, sbom, bundle, max_high=0, max_crit=0)
+            self.assertEqual(res["decision"], "BLOCK")
+
+
 if __name__ == "__main__":
     unittest.main()

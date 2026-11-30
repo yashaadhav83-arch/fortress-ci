@@ -14,6 +14,18 @@ def main() -> int:
             return 1
     print("GitHub Actions workflow YAML valid.")
 
+    for folder in ("policies", "k8s"):
+        base = root / folder
+        if base.exists():
+            for yml in sorted(base.rglob("*.yaml")) + sorted(base.rglob("*.yml")):
+                for item in yaml.safe_load_all(yml.read_text(encoding="utf-8")):
+                    if item is None:
+                        continue
+                    if not isinstance(item, dict) or not item.get("kind"):
+                        print(f"Invalid Kubernetes manifest in {yml}", file=sys.stderr)
+                        return 1
+    print("Kubernetes policy manifests structurally verified.")
+
     atk_script = root / "attack-lab/run-egress-and-falco-sim.sh"
     if atk_script.exists():
         txt = atk_script.read_text(encoding="utf-8")
