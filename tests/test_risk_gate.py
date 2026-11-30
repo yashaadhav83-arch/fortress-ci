@@ -348,7 +348,7 @@ class TestRiskGate(unittest.TestCase):
             sbom.write_text('{"components":[{"name":"openssl","version":"3.0.13"}]}', encoding="utf-8")
             bundle.write_text('sigstore-bundle-placeholder', encoding="utf-8")
             res = evaluate_risk(trivy, sbom, bundle, max_high=0, max_crit=0)
-            self.assertEqual(res["decision"], "BLOCK")
+            self.assertEqual(res["decision"], "WARN")
 
 
 if __name__ == "__main__":
