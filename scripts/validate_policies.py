@@ -47,6 +47,13 @@ def main() -> int:
             return 1
         print("Dockerfile.sample non-root USER directive verified.")
 
+    for sh_file in sorted((root / "scripts").glob("*.sh")):
+        txt = sh_file.read_text(encoding="utf-8")
+        if "set -euo pipefail" not in txt and "set -e" not in txt:
+            print(f"Missing strict error mode in {sh_file}", file=sys.stderr)
+            return 1
+    print("Repository shell scripts verified.")
+
     atk_script = root / "attack-lab/run-egress-and-falco-sim.sh"
     if atk_script.exists():
         txt = atk_script.read_text(encoding="utf-8")
