@@ -33,9 +33,14 @@ def main() -> int:
 
     for sbom_file in sorted(root.rglob("*.cdx.json")):
         data = json.loads(sbom_file.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or not isinstance(data.get("components"), list):
+        components = data.get("components") if isinstance(data, dict) else None
+        if not isinstance(components, list):
             print(f"Invalid CycloneDX SBOM structure in {sbom_file}", file=sys.stderr)
             return 1
+        for comp in components:
+            if not isinstance(comp, dict) or not comp.get("name"):
+                print(f"SBOM component missing name in {sbom_file}", file=sys.stderr)
+                return 1
     print("CycloneDX SBOM files verified.")
 
     dockerfile = root / "Dockerfile.sample"
