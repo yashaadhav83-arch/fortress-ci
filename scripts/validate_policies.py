@@ -13,8 +13,13 @@ def main() -> int:
         if not isinstance(doc, dict) or not doc.get("jobs"):
             print(f"Invalid workflow structure in {wf}", file=sys.stderr)
             return 1
+        perms = doc.get("permissions")
+        if not isinstance(perms, dict):
+            print(f"Missing top-level permissions mapping in {wf}", file=sys.stderr)
+            return 1
     print("GitHub Actions workflow YAML valid.")
 
+    valid_actions = {"Deny", "Audit", "Warn"}
     for folder in ("policies", "k8s"):
         base = root / folder
         if base.exists():
@@ -58,6 +63,11 @@ def main() -> int:
                         if not isinstance(pol_name, str) or not pol_name.strip():
                             print(f"Missing spec.policyName on ValidatingAdmissionPolicyBinding in {yml}", file=sys.stderr)
                             return 1
+                        actions = spec.get("validationActions")
+                        if actions is not None:
+                            if not isinstance(actions, list) or not all(a in valid_actions for a in actions):
+                                print(f"Invalid spec.validationActions in {yml}", file=sys.stderr)
+                                return 1
                     if kind == "NetworkPolicy":
                         if not isinstance(spec, dict) or not isinstance(spec.get("podSelector"), dict):
                             print(f"Missing spec.podSelector on NetworkPolicy in {yml}", file=sys.stderr)
