@@ -140,6 +140,10 @@ def main() -> int:
                         if match_res is not None and not isinstance(match_res, dict):
                             print(f"Invalid spec.matchResources on ValidatingAdmissionPolicyBinding in {yml}", file=sys.stderr)
                             return 1
+                        param_ref = spec.get("paramRef")
+                        if param_ref is not None and not isinstance(param_ref, dict):
+                            print(f"Invalid spec.paramRef on ValidatingAdmissionPolicyBinding in {yml}", file=sys.stderr)
+                            return 1
                     if kind == "NetworkPolicy":
                         if not isinstance(spec, dict) or not isinstance(spec.get("podSelector"), dict):
                             print(f"Missing spec.podSelector on NetworkPolicy in {yml}", file=sys.stderr)
