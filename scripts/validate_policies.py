@@ -53,6 +53,11 @@ def main() -> int:
                         if fail_pol is not None and fail_pol not in {"Fail", "Ignore"}:
                             print(f"Invalid failurePolicy '{fail_pol}' in {yml}", file=sys.stderr)
                             return 1
+                    if kind == "ValidatingAdmissionPolicyBinding":
+                        pol_name = spec.get("policyName") if isinstance(spec, dict) else None
+                        if not isinstance(pol_name, str) or not pol_name.strip():
+                            print(f"Missing spec.policyName on ValidatingAdmissionPolicyBinding in {yml}", file=sys.stderr)
+                            return 1
                     if kind == "NetworkPolicy":
                         if not isinstance(spec, dict) or not isinstance(spec.get("podSelector"), dict):
                             print(f"Missing spec.podSelector on NetworkPolicy in {yml}", file=sys.stderr)
@@ -61,12 +66,14 @@ def main() -> int:
                         if not isinstance(policy_types, list) or not policy_types:
                             print(f"Missing spec.policyTypes on NetworkPolicy in {yml}", file=sys.stderr)
                             return 1
-                        if "Egress" in policy_types and "egress" not in spec:
-                            print(f"NetworkPolicy specifies Egress without spec.egress in {yml}", file=sys.stderr)
-                            return 1
-                        if "Ingress" in policy_types and "ingress" not in spec:
-                            print(f"NetworkPolicy specifies Ingress without spec.ingress in {yml}", file=sys.stderr)
-                            return 1
+                        if "Egress" in policy_types:
+                            if "egress" not in spec or (spec["egress"] is not None and not isinstance(spec["egress"], list)):
+                                print(f"Invalid spec.egress on NetworkPolicy in {yml}", file=sys.stderr)
+                                return 1
+                        if "Ingress" in policy_types:
+                            if "ingress" not in spec or (spec["ingress"] is not None and not isinstance(spec["ingress"], list)):
+                                print(f"Invalid spec.ingress on NetworkPolicy in {yml}", file=sys.stderr)
+                                return 1
     print("Kubernetes policy manifests structurally verified.")
 
     for sbom_file in sorted(root.rglob("*.cdx.json")):
