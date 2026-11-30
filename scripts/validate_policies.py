@@ -77,6 +77,21 @@ def main() -> int:
                                 ):
                                     print(f"Invalid matchCondition entry in {yml}", file=sys.stderr)
                                     return 1
+                        audit_ann = spec.get("auditAnnotations")
+                        if audit_ann is not None:
+                            if not isinstance(audit_ann, list):
+                                print(f"Invalid auditAnnotations on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
+                                return 1
+                            for ann in audit_ann:
+                                if (
+                                    not isinstance(ann, dict)
+                                    or not isinstance(ann.get("key"), str)
+                                    or not ann["key"].strip()
+                                    or not isinstance(ann.get("valueExpression"), str)
+                                    or not ann["valueExpression"].strip()
+                                ):
+                                    print(f"Invalid auditAnnotation entry in {yml}", file=sys.stderr)
+                                    return 1
                     if kind == "ValidatingAdmissionPolicyBinding":
                         pol_name = spec.get("policyName") if isinstance(spec, dict) else None
                         if not isinstance(pol_name, str) or not pol_name.strip():
