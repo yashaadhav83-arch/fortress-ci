@@ -80,6 +80,11 @@ def main() -> int:
                                     ):
                                         print(f"Invalid resourceRule entry in {yml}", file=sys.stderr)
                                         return 1
+                            for sel_key in ("namespaceSelector", "objectSelector"):
+                                sel = match_c.get(sel_key)
+                                if sel is not None and not isinstance(sel, dict):
+                                    print(f"Invalid {sel_key} on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
+                                    return 1
                         match_conds = spec.get("matchConditions")
                         if match_conds is not None:
                             if not isinstance(match_conds, list):
