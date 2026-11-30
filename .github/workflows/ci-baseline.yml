@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           tmp_installer="$(mktemp)"
           curl -sSLf https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash -o "$tmp_installer"
-          bash "$tmp_installer" -s -- latest /usr/local/bin
+          bash "$tmp_installer" latest /usr/local/bin
           rm -f "$tmp_installer"
 
       - name: Install zizmor
