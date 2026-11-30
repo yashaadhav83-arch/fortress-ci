@@ -1,3 +1,4 @@
+import json
 import pathlib
 import sys
 import yaml
@@ -29,6 +30,13 @@ def main() -> int:
                         print(f"Missing metadata.name in {yml}", file=sys.stderr)
                         return 1
     print("Kubernetes policy manifests structurally verified.")
+
+    for sbom_file in sorted(root.rglob("*.cdx.json")):
+        data = json.loads(sbom_file.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("components"), list):
+            print(f"Invalid CycloneDX SBOM structure in {sbom_file}", file=sys.stderr)
+            return 1
+    print("CycloneDX SBOM files verified.")
 
     atk_script = root / "attack-lab/run-egress-and-falco-sim.sh"
     if atk_script.exists():

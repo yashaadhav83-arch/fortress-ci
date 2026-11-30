@@ -293,5 +293,18 @@ class TestRiskGate(unittest.TestCase):
                 self.assertIsInstance(exc, Exception)
 
 
+    def test_blocks_empty_sigstore_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            trivy = t / "trivy.json"
+            sbom = t / "sbom.cdx.json"
+            bundle = t / "empty-bundle.sigstore.json"
+            trivy.write_text('{"Results":[]}', encoding="utf-8")
+            sbom.write_text('{"components":[{"name":"openssl","version":"3.0.13"}]}', encoding="utf-8")
+            bundle.write_text("", encoding="utf-8")
+            res = evaluate_risk(trivy, sbom, bundle, max_high=0, max_crit=0)
+            self.assertEqual(res["decision"], "BLOCK")
+
+
 if __name__ == "__main__":
     unittest.main()
