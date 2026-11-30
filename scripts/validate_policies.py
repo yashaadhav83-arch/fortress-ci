@@ -49,12 +49,23 @@ def main() -> int:
                             if not isinstance(expr, str) or not expr.strip():
                                 print(f"Missing CEL expression in ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
                                 return 1
+                        fail_pol = spec.get("failurePolicy")
+                        if fail_pol is not None and fail_pol not in {"Fail", "Ignore"}:
+                            print(f"Invalid failurePolicy '{fail_pol}' in {yml}", file=sys.stderr)
+                            return 1
                     if kind == "NetworkPolicy":
                         if not isinstance(spec, dict) or not isinstance(spec.get("podSelector"), dict):
                             print(f"Missing spec.podSelector on NetworkPolicy in {yml}", file=sys.stderr)
                             return 1
-                        if not isinstance(spec.get("policyTypes"), list) or not spec["policyTypes"]:
+                        policy_types = spec.get("policyTypes")
+                        if not isinstance(policy_types, list) or not policy_types:
                             print(f"Missing spec.policyTypes on NetworkPolicy in {yml}", file=sys.stderr)
+                            return 1
+                        if "Egress" in policy_types and "egress" not in spec:
+                            print(f"NetworkPolicy specifies Egress without spec.egress in {yml}", file=sys.stderr)
+                            return 1
+                        if "Ingress" in policy_types and "ingress" not in spec:
+                            print(f"NetworkPolicy specifies Ingress without spec.ingress in {yml}", file=sys.stderr)
                             return 1
     print("Kubernetes policy manifests structurally verified.")
 
