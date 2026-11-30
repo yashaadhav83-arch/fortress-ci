@@ -34,9 +34,7 @@ jobs:
       - name: Install zizmor
         run: |
           set -euo pipefail
-          ZIZMOR_URL=$(curl -sSLf https://api.github.com/repos/zizmorcore/zizmor/releases/latest \
-            | grep -oE 'https://[^"]+zizmor-x86_64-unknown-linux-gnu\.tar\.gz' | head -n 1)
-          curl -sSfL "$ZIZMOR_URL" | tar -xz -C /usr/local/bin zizmor
+          curl -sSfL "https://github.com/zizmorcore/zizmor/releases/latest/download/zizmor-x86_64-unknown-linux-gnu.tar.gz" | tar -xz -C /usr/local/bin zizmor
 
       - name: Install Conftest
         run: |
@@ -98,13 +96,9 @@ jobs:
           curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh -o "$tmp_installer"
           sh "$tmp_installer" -s -- -b /usr/local/bin
           rm -f "$tmp_installer"
-          COSIGN_VER=$(curl -sSLf https://api.github.com/repos/sigstore/cosign/releases/latest \
-            | grep -oE '"tag_name":\s*"v[^"]+"' | head -n 1 | cut -d'"' -f4)
-          curl -sSfL "https://github.com/sigstore/cosign/releases/download/${COSIGN_VER}/cosign-linux-amd64" -o /usr/local/bin/cosign
+          curl -sSfL "https://github.com/sigstore/cosign/releases/latest/download/cosign-linux-amd64" -o /usr/local/bin/cosign
           chmod +x /usr/local/bin/cosign
-          HADOLINT_VER=$(curl -sSLf https://api.github.com/repos/hadolint/hadolint/releases/latest \
-            | grep -oE '"tag_name":\s*"v[^"]+"' | head -n 1 | cut -d'"' -f4)
-          curl -sSfL "https://github.com/hadolint/hadolint/releases/download/${HADOLINT_VER}/hadolint-Linux-x86_64" -o /usr/local/bin/hadolint
+          curl -sSfL "https://github.com/hadolint/hadolint/releases/latest/download/hadolint-Linux-x86_64" -o /usr/local/bin/hadolint
           chmod +x /usr/local/bin/hadolint
 
       - name: Build non-root sample image and run lint, scan, SBOM, signing, and RiskGate
