@@ -40,9 +40,15 @@ def main() -> int:
                             return 1
                     spec = item.get("spec")
                     if kind == "ValidatingAdmissionPolicy":
-                        if not isinstance(spec, dict) or not isinstance(spec.get("validations"), list) or not spec["validations"]:
+                        validations = spec.get("validations") if isinstance(spec, dict) else None
+                        if not isinstance(validations, list) or not validations:
                             print(f"Missing spec.validations on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
                             return 1
+                        for rule in validations:
+                            expr = rule.get("expression") if isinstance(rule, dict) else None
+                            if not isinstance(expr, str) or not expr.strip():
+                                print(f"Missing CEL expression in ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
+                                return 1
                     if kind == "NetworkPolicy":
                         if not isinstance(spec, dict) or not isinstance(spec.get("podSelector"), dict):
                             print(f"Missing spec.podSelector on NetworkPolicy in {yml}", file=sys.stderr)
@@ -82,9 +88,16 @@ def main() -> int:
     dockerfile = root / "Dockerfile.sample"
     if dockerfile.exists():
         lines = dockerfile.read_text(encoding="utf-8").splitlines()
-        has_user = any(line.strip().startswith("USER ") for line in lines)
-        if not has_user:
+        user_vals = [
+            line.strip().split(None, 1)[1].strip()
+            for line in lines
+            if line.strip().startswith("USER ") and len(line.strip().split()) >= 2
+        ]
+        if not user_vals:
             print("Dockerfile.sample missing USER directive", file=sys.stderr)
+            return 1
+        if user_vals[-1] in {"root", "0"}:
+            print(f"Dockerfile.sample final USER is privileged ('{user_vals[-1]}')", file=sys.stderr)
             return 1
         print("Dockerfile.sample non-root USER directive verified.")
 
