@@ -136,6 +136,10 @@ def main() -> int:
                             if not isinstance(actions, list) or not all(a in valid_actions for a in actions):
                                 print(f"Invalid spec.validationActions in {yml}", file=sys.stderr)
                                 return 1
+                        match_res = spec.get("matchResources")
+                        if match_res is not None and not isinstance(match_res, dict):
+                            print(f"Invalid spec.matchResources on ValidatingAdmissionPolicyBinding in {yml}", file=sys.stderr)
+                            return 1
                     if kind == "NetworkPolicy":
                         if not isinstance(spec, dict) or not isinstance(spec.get("podSelector"), dict):
                             print(f"Missing spec.podSelector on NetworkPolicy in {yml}", file=sys.stderr)
