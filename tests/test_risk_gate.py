@@ -240,5 +240,17 @@ class TestRiskGate(unittest.TestCase):
             self.assertEqual(res["decision"], "WARN")
 
 
+    def test_blocks_missing_trivy_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            trivy = t / "missing-trivy.json"
+            sbom = t / "sbom.cdx.json"
+            bundle = t / "bundle.sigstore.json"
+            sbom.write_text('{"components":[{"name":"openssl","version":"3.0.13"}]}', encoding="utf-8")
+            bundle.write_text('sigstore-bundle-placeholder', encoding="utf-8")
+            res = evaluate_risk(trivy, sbom, bundle, max_high=0, max_crit=0)
+            self.assertEqual(res["decision"], "BLOCK")
+
+
 if __name__ == "__main__":
     unittest.main()

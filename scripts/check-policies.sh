@@ -2,6 +2,14 @@
 set -euo pipefail
 
 echo "[1/4] Running Conftest policy check on GitHub Actions workflow..."
+
+python3 -c '
+import pathlib, yaml
+for wf in sorted(pathlib.Path(".github/workflows").glob("*.yml")):
+    doc = yaml.safe_load(wf.read_text(encoding="utf-8"))
+    assert isinstance(doc, dict) and doc.get("jobs"), f"Invalid workflow structure in {wf}"
+print("GitHub Actions workflow YAML valid.")
+'
 conftest test --policy policies/github-actions.rego .github/workflows/ci-baseline.yml
 if command -v opa >/dev/null 2>&1; then
   opa test policies/ -q
