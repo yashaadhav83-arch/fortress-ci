@@ -20,6 +20,7 @@ def main() -> int:
     print("GitHub Actions workflow YAML valid.")
 
     valid_actions = {"Deny", "Audit", "Warn"}
+    valid_not_found_actions = {"Allow", "Deny"}
     for folder in ("policies", "k8s"):
         base = root / folder
         if base.exists():
@@ -141,9 +142,18 @@ def main() -> int:
                             print(f"Invalid spec.matchResources on ValidatingAdmissionPolicyBinding in {yml}", file=sys.stderr)
                             return 1
                         param_ref = spec.get("paramRef")
-                        if param_ref is not None and not isinstance(param_ref, dict):
-                            print(f"Invalid spec.paramRef on ValidatingAdmissionPolicyBinding in {yml}", file=sys.stderr)
-                            return 1
+                        if param_ref is not None:
+                            if not isinstance(param_ref, dict):
+                                print(f"Invalid spec.paramRef on ValidatingAdmissionPolicyBinding in {yml}", file=sys.stderr)
+                                return 1
+                            ref_name = param_ref.get("name")
+                            if not isinstance(ref_name, str) or not ref_name.strip():
+                                print(f"Missing spec.paramRef.name on ValidatingAdmissionPolicyBinding in {yml}", file=sys.stderr)
+                                return 1
+                            not_found_act = param_ref.get("parameterNotFoundAction")
+                            if not_found_act is not None and not_found_act not in valid_not_found_actions:
+                                print(f"Invalid spec.paramRef.parameterNotFoundAction '{not_found_act}' in {yml}", file=sys.stderr)
+                                return 1
                     if kind == "NetworkPolicy":
                         if not isinstance(spec, dict) or not isinstance(spec.get("podSelector"), dict):
                             print(f"Missing spec.podSelector on NetworkPolicy in {yml}", file=sys.stderr)
