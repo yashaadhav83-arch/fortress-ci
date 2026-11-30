@@ -22,7 +22,8 @@ def main() -> int:
                 for item in yaml.safe_load_all(yml.read_text(encoding="utf-8")):
                     if item is None:
                         continue
-                    if not isinstance(item, dict) or not item.get("kind"):
+                    kind = item.get("kind") if isinstance(item, dict) else None
+                    if not isinstance(item, dict) or not kind:
                         print(f"Invalid Kubernetes manifest in {yml}", file=sys.stderr)
                         return 1
                     api_ver = item.get("apiVersion")
@@ -30,9 +31,13 @@ def main() -> int:
                         print(f"Missing apiVersion in {yml}", file=sys.stderr)
                         return 1
                     meta = item.get("metadata")
-                    if isinstance(meta, dict) and not meta.get("name"):
-                        print(f"Missing metadata.name in {yml}", file=sys.stderr)
-                        return 1
+                    if isinstance(meta, dict):
+                        if not meta.get("name"):
+                            print(f"Missing metadata.name in {yml}", file=sys.stderr)
+                            return 1
+                        if kind == "NetworkPolicy" and not meta.get("namespace"):
+                            print(f"Missing metadata.namespace on NetworkPolicy in {yml}", file=sys.stderr)
+                            return 1
     print("Kubernetes policy manifests structurally verified.")
 
     for sbom_file in sorted(root.rglob("*.cdx.json")):
@@ -81,6 +86,9 @@ def main() -> int:
     atk_script = root / "attack-lab/run-egress-and-falco-sim.sh"
     if atk_script.exists():
         txt = atk_script.read_text(encoding="utf-8")
+        if not txt.strip():
+            print("Empty attack-lab simulation script", file=sys.stderr)
+            return 1
         if "set -euo pipefail" not in txt and "set -e" not in txt:
             print("Missing strict error mode in attack-lab script", file=sys.stderr)
             return 1
