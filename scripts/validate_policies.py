@@ -39,12 +39,17 @@ def main() -> int:
                             print(f"Missing metadata.namespace on NetworkPolicy in {yml}", file=sys.stderr)
                             return 1
                     spec = item.get("spec")
-                    if kind == "ValidatingAdmissionPolicy" and not isinstance(spec, dict):
-                        print(f"Missing spec on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
-                        return 1
-                    if kind == "NetworkPolicy" and (not isinstance(spec, dict) or not isinstance(spec.get("podSelector"), dict)):
-                        print(f"Missing spec.podSelector on NetworkPolicy in {yml}", file=sys.stderr)
-                        return 1
+                    if kind == "ValidatingAdmissionPolicy":
+                        if not isinstance(spec, dict) or not isinstance(spec.get("validations"), list) or not spec["validations"]:
+                            print(f"Missing spec.validations on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
+                            return 1
+                    if kind == "NetworkPolicy":
+                        if not isinstance(spec, dict) or not isinstance(spec.get("podSelector"), dict):
+                            print(f"Missing spec.podSelector on NetworkPolicy in {yml}", file=sys.stderr)
+                            return 1
+                        if not isinstance(spec.get("policyTypes"), list) or not spec["policyTypes"]:
+                            print(f"Missing spec.policyTypes on NetworkPolicy in {yml}", file=sys.stderr)
+                            return 1
     print("Kubernetes policy manifests structurally verified.")
 
     for sbom_file in sorted(root.rglob("*.cdx.json")):
