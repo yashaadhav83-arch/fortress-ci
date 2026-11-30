@@ -81,6 +81,10 @@ DOCKERFILE
               --trivy-json "${WORK_DIR}/image-trivy.json" \
               --risk-gate-json "${WORK_DIR}/risk-gate.json"
 
+            python3 scripts/ai_triage.py \
+              --trivy-json "${WORK_DIR}/image-trivy.json" \
+              --risk-gate-json "${WORK_DIR}/risk-gate.json"
+
             cat "${WORK_DIR}/risk-gate.json"
             test "${GATE_RC}" -eq 0
 
