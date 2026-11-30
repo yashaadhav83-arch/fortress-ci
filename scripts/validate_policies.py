@@ -37,6 +37,14 @@ def main() -> int:
         if not isinstance(components, list):
             print(f"Invalid CycloneDX SBOM structure in {sbom_file}", file=sys.stderr)
             return 1
+        bom_fmt = data.get("bomFormat")
+        if bom_fmt is not None and bom_fmt != "CycloneDX":
+            print(f"Unexpected bomFormat '{bom_fmt}' in {sbom_file}", file=sys.stderr)
+            return 1
+        spec_ver = data.get("specVersion")
+        if spec_ver is not None and (not isinstance(spec_ver, str) or not spec_ver.strip()):
+            print(f"Invalid specVersion in {sbom_file}", file=sys.stderr)
+            return 1
         seen_refs: set[str] = set()
         for comp in components:
             if not isinstance(comp, dict) or not isinstance(comp.get("name"), str) or not comp["name"].strip():
