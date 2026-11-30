@@ -62,6 +62,21 @@ def main() -> int:
                         if match_c is not None and not isinstance(match_c, dict):
                             print(f"Invalid matchConstraints on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
                             return 1
+                        match_conds = spec.get("matchConditions")
+                        if match_conds is not None:
+                            if not isinstance(match_conds, list):
+                                print(f"Invalid matchConditions on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
+                                return 1
+                            for cond in match_conds:
+                                if (
+                                    not isinstance(cond, dict)
+                                    or not isinstance(cond.get("name"), str)
+                                    or not cond["name"].strip()
+                                    or not isinstance(cond.get("expression"), str)
+                                    or not cond["expression"].strip()
+                                ):
+                                    print(f"Invalid matchCondition entry in {yml}", file=sys.stderr)
+                                    return 1
                     if kind == "ValidatingAdmissionPolicyBinding":
                         pol_name = spec.get("policyName") if isinstance(spec, dict) else None
                         if not isinstance(pol_name, str) or not pol_name.strip():
