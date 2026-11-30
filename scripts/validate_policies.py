@@ -58,6 +58,10 @@ def main() -> int:
                         if fail_pol is not None and fail_pol not in {"Fail", "Ignore"}:
                             print(f"Invalid failurePolicy '{fail_pol}' in {yml}", file=sys.stderr)
                             return 1
+                        match_c = spec.get("matchConstraints")
+                        if match_c is not None and not isinstance(match_c, dict):
+                            print(f"Invalid matchConstraints on ValidatingAdmissionPolicy in {yml}", file=sys.stderr)
+                            return 1
                     if kind == "ValidatingAdmissionPolicyBinding":
                         pol_name = spec.get("policyName") if isinstance(spec, dict) else None
                         if not isinstance(pol_name, str) or not pol_name.strip():
