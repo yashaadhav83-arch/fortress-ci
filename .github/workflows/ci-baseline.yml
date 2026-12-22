@@ -121,12 +121,25 @@ jobs:
             --bundle /tmp/fortress-ci-run/sbom.cdx.json.sigstore.json \
             --yes \
             /tmp/fortress-ci-run/sbom.cdx.json
+          set +e
           python3 scripts/risk_gate.py \
             --trivy-json /tmp/fortress-ci-run/trivy.json \
             --sbom /tmp/fortress-ci-run/sbom.cdx.json \
             --bundle /tmp/fortress-ci-run/sbom.cdx.json.sigstore.json \
             --max-high 50 \
             --max-critical 0
+          GATE_RC=$?
+          set -e
+          if [ "$GATE_RC" -eq 0 ]; then GATE_ALLOWED=1; else GATE_ALLOWED=0; fi
+          python3 scripts/push_metrics.py \
+            /tmp/fortress-ci-run/trivy.json \
+            /tmp/fortress-ci-run/sbom.cdx.json \
+            "$GATE_ALLOWED"
+          exit "$GATE_RC"
+        env:
+          GRAFANA_CLOUD_URL: ${{ secrets.GRAFANA_CLOUD_URL }}
+          GRAFANA_CLOUD_USER: ${{ secrets.GRAFANA_CLOUD_USER }}
+          GRAFANA_CLOUD_TOKEN: ${{ secrets.GRAFANA_CLOUD_TOKEN }}
 
       - name: Clean up temporary build workspace
         if: always()
