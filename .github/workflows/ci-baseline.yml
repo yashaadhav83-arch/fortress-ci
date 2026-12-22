@@ -146,3 +146,50 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf /tmp/fortress-ci-run
+
+      - name: AI Triage Report (Read-Only)
+        if: failure()
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set +e
+          mkdir -p /tmp/triage-ctx
+          ls -la trivy* sbom* conftest* 2>/dev/null || true
+          python3 - <<'EOF' > /tmp/triage-ctx/summary.txt
+          import glob, os, re
+          chunks = []
+          for p in sorted(glob.glob("*report*.json") + glob.glob("*trivy*.json") + glob.glob("*sbom*.json")):
+              try:
+                  txt = open(p, encoding="utf-8", errors="ignore").read()[:4000]
+                  txt = re.sub(r'(?i)(token|secret|password|key|bearer)\s*[:=]\s*\S+', '[REDACTED]', txt)
+                  chunks.append(f"=== {p} ===\n{txt}")
+              except Exception:
+                  pass
+          print("\n".join(chunks) or "Gate failed; no JSON report files found in workspace.")
+          EOF
+          python3 scripts/ai_triage.py --input /tmp/triage-ctx/summary.txt --output ai-triage-report.md 2>/dev/null || {
+            {
+              echo "### Failure Triage (Fallback — No LLM Key or Flag Mismatch)"
+              echo "- Workflow: \`${{ github.workflow }}\` (\`${{ github.sha }}\`)"
+              echo "- Note: Deterministic gate failed; inspect failing step logs above."
+              echo '```text'
+              tail -n 40 /tmp/triage-ctx/summary.txt
+              echo '```'
+            } > ai-triage-report.md
+          }
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "## AI Triage Report (Read-Only Advisory)"
+              cat ai-triage-report.md
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload AI Triage Artifact
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-triage-report
+          path: ai-triage-report.md
+          if-no-files-found: ignore
