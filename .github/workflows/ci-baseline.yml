@@ -125,7 +125,7 @@ jobs:
             --bundle /tmp/fortress-ci-run/sbom.cdx.json.sigstore.json \
             --yes \
             /tmp/fortress-ci-run/sbom.cdx.json
-          set +e
+          set -euo pipefail
           python3 scripts/risk_gate.py \
             --trivy-json /tmp/fortress-ci-run/trivy.json \
             --sbom /tmp/fortress-ci-run/sbom.cdx.json \
@@ -149,13 +149,11 @@ jobs:
 
       - name: AI Triage Report (Read-Only)
         if: failure()
-        continue-on-error: true
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           WORKFLOW_NAME: ${{ github.workflow }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          set +e
+          set -euo pipefail
           mkdir -p /tmp/triage-ctx
           ls -la trivy* sbom* conftest* 2>/dev/null || true
           python3 - <<'EOF' > /tmp/triage-ctx/summary.txt
@@ -170,7 +168,7 @@ jobs:
                   pass
           print("\n".join(chunks) or "Gate failed; no JSON report files found in workspace.")
           EOF
-          python3 scripts/ai_triage.py --input /tmp/triage-ctx/summary.txt --output ai-triage-report.md 2>/dev/null || {
+          if ! python3 scripts/ai_triage.py --input /tmp/triage-ctx/summary.txt --output ai-triage-report.md 2>/dev/null; then
             {
               echo "### Failure Triage (Fallback — No LLM Key or Flag Mismatch)"
               echo "- Workflow: \`${WORKFLOW_NAME}\` (\`${COMMIT_SHA}\`)"
@@ -179,7 +177,7 @@ jobs:
               tail -n 40 /tmp/triage-ctx/summary.txt
               echo '```'
             } > ai-triage-report.md
-          }
+          fi
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
             {
               echo "## AI Triage Report (Read-Only Advisory)"
@@ -189,7 +187,6 @@ jobs:
 
       - name: Upload AI Triage Artifact
         if: failure()
-        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ai-triage-report
