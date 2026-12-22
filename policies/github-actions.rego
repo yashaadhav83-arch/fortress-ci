@@ -398,7 +398,7 @@ deny contains msg if {
 	some env_key, env_val in object.get(job, "env", {})
 	is_string(env_val)
 	contains(env_val, "secrets.")
-	not (job_name == "artifact-risk-gate" and env_key in {"GRAFANA_CLOUD_URL", "GRAFANA_CLOUD_USER", "GRAFANA_CLOUD_TOKEN"})
+	not grafana_cloud_env_allowed(job_name, env_key)
 	msg := sprintf("Job '%s' env '%s' must not reference secrets directly", [job_name, env_key])
 }
 
@@ -524,7 +524,7 @@ deny contains msg if {
 	some env_key, env_val in object.get(job, "env", {})
 	is_string(env_val)
 	contains(env_val, "secrets.")
-	not (job_name == "artifact-risk-gate" and env_key in {"GRAFANA_CLOUD_URL", "GRAFANA_CLOUD_USER", "GRAFANA_CLOUD_TOKEN"})
+	not grafana_cloud_env_allowed(job_name, env_key)
 	msg := sprintf("Job '%s' env '%s' must not reference secrets directly", [job_name, env_key])
 }
 
@@ -1413,4 +1413,9 @@ deny contains msg if {
 	is_string(cmd)
 	not contains(cmd, "set -euo pipefail")
 	msg := "Shell steps must include 'set -euo pipefail'"
+}
+
+grafana_cloud_env_allowed(job_name, env_key) if {
+	job_name == "artifact-risk-gate"
+	env_key in {"GRAFANA_CLOUD_URL", "GRAFANA_CLOUD_USER", "GRAFANA_CLOUD_TOKEN"}
 }
