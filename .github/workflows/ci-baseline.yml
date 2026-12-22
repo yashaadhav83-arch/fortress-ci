@@ -152,6 +152,8 @@ jobs:
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
           set +e
           mkdir -p /tmp/triage-ctx
@@ -171,7 +173,7 @@ jobs:
           python3 scripts/ai_triage.py --input /tmp/triage-ctx/summary.txt --output ai-triage-report.md 2>/dev/null || {
             {
               echo "### Failure Triage (Fallback — No LLM Key or Flag Mismatch)"
-              echo "- Workflow: \`${{ github.workflow }}\` (\`${{ github.sha }}\`)"
+              echo "- Workflow: \`${WORKFLOW_NAME}\` (\`${COMMIT_SHA}\`)"
               echo "- Note: Deterministic gate failed; inspect failing step logs above."
               echo '```text'
               tail -n 40 /tmp/triage-ctx/summary.txt
@@ -188,7 +190,7 @@ jobs:
       - name: Upload AI Triage Artifact
         if: failure()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ai-triage-report
           path: ai-triage-report.md
