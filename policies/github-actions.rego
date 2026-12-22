@@ -398,7 +398,7 @@ deny contains msg if {
 	some env_key, env_val in object.get(job, "env", {})
 	is_string(env_val)
 	contains(env_val, "secrets.")
-	not env_key in {"GRAFANA_CLOUD_URL", "GRAFANA_CLOUD_USER", "GRAFANA_CLOUD_TOKEN"}
+	not (job_name == "artifact-risk-gate" and env_key in {"GRAFANA_CLOUD_URL", "GRAFANA_CLOUD_USER", "GRAFANA_CLOUD_TOKEN"})
 	msg := sprintf("Job '%s' env '%s' must not reference secrets directly", [job_name, env_key])
 }
 
@@ -524,7 +524,7 @@ deny contains msg if {
 	some env_key, env_val in object.get(job, "env", {})
 	is_string(env_val)
 	contains(env_val, "secrets.")
-	not env_key in {"GRAFANA_CLOUD_URL", "GRAFANA_CLOUD_USER", "GRAFANA_CLOUD_TOKEN"}
+	not (job_name == "artifact-risk-gate" and env_key in {"GRAFANA_CLOUD_URL", "GRAFANA_CLOUD_USER", "GRAFANA_CLOUD_TOKEN"})
 	msg := sprintf("Job '%s' env '%s' must not reference secrets directly", [job_name, env_key])
 }
 
